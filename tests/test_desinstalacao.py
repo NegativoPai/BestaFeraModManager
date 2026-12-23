@@ -93,3 +93,10 @@ def test_hd_desconectado_nao_conta_como_jogo_desinstalado(arm, mm, jogo, pasta_j
     resultado = mm.restaurar_todos()
     assert resultado.restaurados == [] and pasta_jogo.anchor in resultado.falhas[0]
     assert _desinstalar(arm, silencioso=True) == SaidaDesinstalacao.MANTER_DADOS
+
+
+def test_mod_manager_aberto_no_computador_nao_atrapalha_os_testes():
+    """O nome da marca nos testes não pode ser o do app de verdade, que está no instalador."""
+    iss = (Path(__file__).resolve().parents[1] / "instalador" / "BestaFeraModManager.iss").read_text(encoding="utf-8")
+    [nome_real] = [linha.split("=", 1)[1].strip() for linha in iss.splitlines() if linha.startswith("AppMutex=")]
+    assert instancia.NOME_MUTEX.startswith(nome_real + "-testes-")

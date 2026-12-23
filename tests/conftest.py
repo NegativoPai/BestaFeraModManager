@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import zipfile
 from pathlib import Path
 
@@ -15,13 +16,14 @@ from bestafera_modmanager.infra.armazenamento import Armazenamento
 
 
 @pytest.fixture(autouse=True)
-def _sem_marca_de_app_aberto():
-    """Nenhum teste deixa presa a marca de "app aberto".
+def _marca_de_app_aberto_so_dos_testes(monkeypatch: pytest.MonkeyPatch):
+    """Cada execução dos testes usa a sua marca de "app aberto", e nenhum teste a deixa presa.
 
-    A marca é um mutex com nome, que vale para o processo inteiro: um teste que faça o app se
-    marcar de novo (o caminho de erro de `abrir_desinstalador`) faria todos os testes seguintes
-    acharem que o app está rodando. Só acontece no Windows; fora dele é no-op.
+    A marca é um mutex com nome, que vale para o Windows inteiro. Com o nome de verdade, o Mod
+    Manager aberto no computador faria os testes de desinstalação falharem. E um teste que faça o
+    app se marcar (o caminho de erro de `abrir_desinstalador`) atrapalharia os seguintes.
     """
+    monkeypatch.setattr(instancia, "NOME_MUTEX", "%s-testes-%d" % (instancia.NOME_MUTEX, os.getpid()))
     yield
     instancia.soltar()
 
