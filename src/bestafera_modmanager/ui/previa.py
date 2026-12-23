@@ -8,7 +8,7 @@ ser aplicado. Código nativo exige que o usuário marque que entendeu o risco.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QBrush, QColor, QFontDatabase, QGuiApplication
+from PySide6.QtGui import QBrush, QColor, QFontDatabase, QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -38,7 +38,7 @@ from .widgets import (
 )
 
 _PAPEL_HASH = Qt.ItemDataRole.UserRole + 1
-_LARGURA_MAXIMA_ACAO = 340
+_LARGURA_MINIMA_ACAO, _LARGURA_MAXIMA_ACAO = 250, 400
 
 
 def _texto_acao(acao: Acao) -> str:
@@ -49,7 +49,7 @@ def _texto_situacao(s: Situacao) -> str:
     return {
         Situacao.NOVO: t("arquivo novo"),
         Situacao.SUBSTITUI_ORIGINAL: t("substitui o original (vai para o backup)"),
-        Situacao.SUBSTITUI_DE_FORA: t("substitui um arquivo de outro mod (vai para o backup e volta ao desinstalar)"),
+        Situacao.SUBSTITUI_DE_FORA: t("substitui um arquivo de outro mod (vai para o backup)"),
         Situacao.JA_NO_JOGO: t("já está no jogo, igual (sai ao desinstalar daqui)"),
         Situacao.REMOVE: t("sai do jogo (o original volta, se havia)"),
     }[s]
@@ -69,7 +69,7 @@ class DialogoPrevia(QDialog):
         super().__init__(parent)
         self.plano = plano
         self.setWindowTitle(t("Revisar mudanças"))
-        self.resize(900, 640)
+        self.resize(980, 640)
         v = QVBoxLayout(self)
         v.setContentsMargins(20, 18, 20, 18)
         v.setSpacing(12)
@@ -87,7 +87,8 @@ class DialogoPrevia(QDialog):
         v.addLayout(self._resumo())
         for aviso in self._avisos():
             v.addWidget(aviso)
-        v.addWidget(self._arvore(), 1)
+        self._arvore_de_arquivos = self._arvore()
+        v.addWidget(self._arvore_de_arquivos, 1)
         v.addLayout(self._rodape())
 
     # ---- partes ---------------------------------------------------------------
@@ -256,8 +257,6 @@ class DialogoPrevia(QDialog):
         cab.setStretchLastSection(False)
         cab.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         cab.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
-        # A frase inteira, no idioma que for, até um teto: o resto é do caminho do arquivo.
-        cab.resizeSection(1, max(250, min(arvore.sizeHintForColumn(1) + 12, _LARGURA_MAXIMA_ACAO)))
         cab.setMinimumSectionSize(64)  # "Tipo" e "Tamanho" não ficam espremidos contra a borda
         for col in (2, 3, 4):
             cab.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
@@ -270,6 +269,14 @@ class DialogoPrevia(QDialog):
         arvore.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         arvore.customContextMenuRequested.connect(lambda pos: self._menu(arvore, pos))
         return arvore
+
+    def showEvent(self, evento: QShowEvent) -> None:
+        """Só aqui a folha de estilo já vale: medida antes, a frase sai menor do que é na tela."""
+        super().showEvent(evento)
+        arvore = self._arvore_de_arquivos
+        # A frase inteira, no idioma que for, até um teto: o resto é do caminho do arquivo.
+        largura = max(_LARGURA_MINIMA_ACAO, min(arvore.sizeHintForColumn(1) + 12, _LARGURA_MAXIMA_ACAO))
+        arvore.header().resizeSection(1, largura)
 
     def _rodape(self) -> QHBoxLayout:
         self.entendi = QCheckBox(t("Entendo que DLLs rodam dentro do jogo e confio na origem deste mod"))

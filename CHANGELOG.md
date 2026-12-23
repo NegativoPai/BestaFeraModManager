@@ -1,5 +1,10 @@
 # Changelog do BestaFera Mod Manager
 
+## 0.1.1
+- **Barra lateral recolhida:** o botão ao lado de JOGOS, ou **Ctrl+B**, deixa só os ícones dos jogos e abre espaço para a lista de mods. O nome do jogo aparece ao parar o mouse no ícone, e o app lembra a escolha.
+- **Prévia:** a coluna que diz o que acontece com cada arquivo não corta mais a frase, nas três línguas.
+- **Mods em `.7z` e `.rar`:** o app continua sem abrir esses arquivos, mas agora explica o que fazer: extrair e arrastar a pasta.
+
 ## 0.1.0
 Primeira versão, com os jogos da RE Engine, Cyberpunk 2077, PAYDAY 2 e os primeiros da Unreal Engine.
 

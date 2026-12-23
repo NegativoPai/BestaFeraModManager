@@ -79,6 +79,19 @@ def test_formato_errado_e_repetido(mm, jogo, tmp_path):
     assert lote.total == 3
 
 
+def test_7z_e_rar_explicam_o_que_fazer_e_o_lote_segue(mm, jogo, tmp_path):
+    bom = criar_zip(tmp_path / "bom.zip", {"natives/STM/a.tex": b"t"})
+    compactados = [tmp_path / "um.7z", tmp_path / "dois.RAR"]
+    for c in compactados:
+        c.write_bytes(b"qualquer")
+
+    lote = mm.importar_varios(jogo, [compactados[0], bom, compactados[1]])
+
+    assert [r.pacote.nome for r in lote.importados] == ["bom"]
+    assert [f.arquivo for f in lote.falhas] == ["um.7z", "dois.RAR"]
+    assert all("Extraia o arquivo" in f.motivo for f in lote.falhas)
+
+
 def test_zip_corrompido_vira_falha_e_o_lote_segue(mm, jogo, tmp_path):
     quebrado = criar_zip(tmp_path / "quebrado.zip", {"natives/STM/a.tex": b"x" * 4096})
     dados = bytearray(quebrado.read_bytes())

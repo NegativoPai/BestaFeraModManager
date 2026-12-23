@@ -451,6 +451,8 @@ TEXTOS: dict[str, str] = {
         "There's now a gap in the .pak numbering before {arquivo}, which isn't from the Mod Manager. The game may ignore the .pak files after the gap. Use your store's 'Verify files' and reinstall the .pak mods.",
     'Foram trocados por fora (atualização do jogo ou outro programa)':
         'Replaced from outside (game update or another program)',
+    'O app não abre .7z nem .rar. Extraia o arquivo e arraste a pasta que sair dele para cá ({nome}).':
+        'The app doesn\'t open .7z or .rar. Extract the file and drag the resulting folder here ({nome}).',
     'Formato não suportado: use .zip ou uma pasta ({nome}).':
         'Unsupported format: use a .zip or a folder ({nome}).',
     'Frameworks':
@@ -538,7 +540,7 @@ TEXTOS: dict[str, str] = {
     'Jogo':
         'Game',
     'já está no jogo, igual (sai ao desinstalar daqui)':
-        "already in the game, identical (removed when you uninstall here)",
+        "already in the game, identical (removed on uninstall)",
     'Já está no jogo: {lista}':
         "Already in the game: {lista}",
     'Já existe um backup antigo de {arquivo} em {pasta}. Ele não será sobrescrito; confira essa pasta antes de instalar.':
@@ -815,6 +817,10 @@ TEXTOS: dict[str, str] = {
         'Theme color',
     'Acompanhar o jogo usa a cor da capa do jogo que estiver aberto.':
         'Follow the game uses the cover color of whichever game is open.',
+    'Abrir a barra lateral':
+        'Expand the sidebar',
+    'Recolher a barra lateral':
+        'Collapse the sidebar',
     'Criar um grupo de jogos':
         'Create a group of games',
     'Pôr no grupo':
@@ -1147,8 +1153,8 @@ TEXTOS: dict[str, str] = {
         'will be removed',
     'substitui o original (vai para o backup)':
         'replaces the original (goes to the backup)',
-    'substitui um arquivo de outro mod (vai para o backup e volta ao desinstalar)':
-        'replaces a file from another mod (goes to the backup and comes back on uninstall)',
+    'substitui um arquivo de outro mod (vai para o backup)':
+        'replaces a file from another mod (goes to the backup)',
     'tem código escondido (ofuscado)':
         'has hidden (obfuscated) code',
     'um jogo da RE Engine (Resident Evil, Monster Hunter...)':

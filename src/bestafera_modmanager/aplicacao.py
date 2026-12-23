@@ -541,11 +541,7 @@ class ModManager:
                 i += 1
                 if origem.is_file() and origem.suffix.lower() != ".zip":
                     # Só .zip ou pasta: um .exe autoextraível também "é zip" para o Python e não deve entrar.
-                    lote.falhas.append(
-                        FalhaImportacao(
-                            origem.name, t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name)
-                        )
-                    )
+                    lote.falhas.append(FalhaImportacao(origem.name, leitor_pacote.motivo_do_formato(origem.name)))
                     continue
                 try:
                     de_dentro = leitor_pacote.zips_de_dentro(origem) if pode_abrir else []

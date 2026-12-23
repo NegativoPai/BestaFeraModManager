@@ -418,6 +418,7 @@ class Configuracao:
     # (veja dominio/grupos.py).
     grupos_de_jogos: tuple[GrupoDeJogos, ...] = ()
     series_ocultas: tuple[str, ...] = ()
+    lateral_recolhida: bool = False  # só os ícones dos jogos
     # Aba Mods: JogoInstalado.chave -> formato da lista. Jogo que não está aqui usa DETALHES.
     formatos_de_mods: dict[str, FormatoDeMods] = field(default_factory=dict)
 
