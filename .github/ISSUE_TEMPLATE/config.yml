@@ -1,0 +1,6 @@
+# Tira a opção de abrir issue em branco e manda cada assunto para o lugar certo.
+blank_issues_enabled: false
+contact_links:
+  - name: Falha de segurança / Security vulnerability
+    url: https://github.com/NegativoPai/BestaFeraModManager/security/advisories/new
+    about: Relate em particular, nunca numa issue pública. / Report privately, never in a public issue.

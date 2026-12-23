@@ -1,0 +1,4 @@
+<!-- Sai do jogo: sinal de menos num quadrado. A cor vem da interface. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <path fill="#000000" fill-rule="evenodd" d="M2 2H22V22H2Z M6.5 10.6V13.4H17.5V10.6Z"/>
+</svg>

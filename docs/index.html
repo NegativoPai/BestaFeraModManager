@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-idioma="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Gerada por ferramentas/gerar_site.py: só os scripts desta página rodam, e nada vem de fora. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-a8Sl4+PiuleD/AonFUAaDu9oXd0aHICNsnIEwgZ5v9s=' 'sha256-f1Ilw0f/AjM+J4rST9oOZlZPeNCrnn4p1rUzU4lfu0g=' 'sha256-m6gQTBmb3hRsiFYPBfIKpol7x7/ti5ynQKhgwFGrVlI=' 'sha256-xdPwhFlwcMi2MwBjT2S/1B57BxmAStIprAnDgfyXdFI='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>BestaFera Mod Manager</title>
+<meta name="description" content="Gerenciador de mods para jogos de Windows com prévia arquivo por arquivo, backup de tudo e downloads conferidos. Grátis e de código aberto.">
+<link rel="icon" href="assets/icone.png">
+<meta property="og:title" content="BestaFera Mod Manager">
+<meta property="og:description" content="Mods sem surpresa: prévia arquivo por arquivo, backup de tudo e o jogo de volta ao original quando você quiser.">
+<meta property="og:image" content="https://negativopai.github.io/BestaFeraModManager/assets/pt/mods.png">
+<!-- Página sem nenhum recurso de fora (fonte, script ou rastreador): quem abre não é rastreado. -->
+<style>
+  :root {
+    --fundo: #121418; --painel: #1a1d23; --elevado: #23272f; --borda: #2f343e; --borda-forte: #3d4350;
+    --texto: #e8eaed; --texto-fraco: #9ba3af; --texto-apagado: #868e9b;
+    --destaque: #4ea8de; --destaque-hover: #6bb9e6; --destaque-fundo: #16303f; --sobre-destaque: #0b1a24;
+    --ok: #3ecf8e; --aviso: #f2c94c; --erro: #f2545b;
+    --largura: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); line-height: 1.6;
+    font: 16px/1.6 "Segoe UI", Inter, system-ui, -apple-system, "Noto Sans", sans-serif; }
+  html[data-idioma="pt"] [lang="en"], html[data-idioma="pt"] [lang="es"],
+  html[data-idioma="en"] [lang="pt"], html[data-idioma="en"] [lang="es"],
+  html[data-idioma="es"] [lang="pt"], html[data-idioma="es"] [lang="en"] { display: none !important; }
+  a { color: var(--destaque); text-decoration: none; }
+  a:hover { color: var(--destaque-hover); text-decoration: underline; }
+  .conteudo { max-width: var(--largura); margin: 0 auto; padding: 0 24px; }
+
+  /* topo */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(18, 20, 24, .92);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--borda); }
+  .barra { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .marca { display: flex; align-items: center; gap: 10px; color: var(--texto); font-weight: 700; letter-spacing: .5px; }
+  .marca:hover { color: var(--texto); text-decoration: none; }
+  .marca img { width: 36px; height: 36px; }
+  /* nome em duas linhas, igual à barra lateral do app */
+  .marca .nome { display: flex; flex-direction: column; line-height: 1.15; }
+  .marca .nome strong { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  .marca .nome small { font-size: 11px; font-weight: 400; letter-spacing: 2.5px; color: var(--texto-apagado); }
+  nav { display: flex; gap: 22px; margin-left: auto; }
+  nav a { color: var(--texto-fraco); font-size: 15px; }
+  nav a:hover { color: var(--texto); text-decoration: none; }
+  .idiomas { display: flex; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; }
+  .idiomas button { background: transparent; color: var(--texto-fraco); border: 0; padding: 6px 10px;
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .idiomas button[aria-pressed="true"] { background: var(--elevado); color: var(--texto); }
+
+  /* atalho para pular o topo (aparece só ao navegar pelo teclado) */
+  .pular { position: absolute; left: 12px; top: -100px; z-index: 20; background: var(--destaque); color: var(--sobre-destaque);
+    padding: 10px 16px; border-radius: 6px; font-weight: 600; }
+  .pular:focus { top: 12px; color: var(--sobre-destaque); text-decoration: none; }
+  main:focus { outline: none; }
+  a:focus-visible, button:focus-visible, summary:focus-visible, pre:focus-visible {
+    outline: 2px solid var(--destaque); outline-offset: 2px; border-radius: 4px; }
+
+  /* botões */
+  .botao { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 6px;
+    font-weight: 600; border: 1px solid var(--borda); background: var(--elevado); color: var(--texto); }
+  .botao:hover { text-decoration: none; color: var(--texto); border-color: var(--borda-forte); }
+  .botao.primario { background: var(--destaque); border-color: var(--destaque); color: var(--sobre-destaque); }
+  .botao.primario:hover { background: var(--destaque-hover); color: var(--sobre-destaque); }
+
+  /* abertura */
+  .abertura { padding-top: 72px; padding-bottom: 40px; text-align: center; }
+  .abertura h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.1; margin: 0 0 18px; letter-spacing: -.5px; }
+  .abertura h1 em { font-style: normal; color: var(--destaque); }
+  .abertura p.sub { max-width: 680px; margin: 0 auto 28px; color: var(--texto-fraco); font-size: 18px; }
+  .acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .miudo { color: var(--texto-apagado); font-size: 14px; margin-top: 14px; }
+  .tela { display: block; width: 100%; height: auto; border: 1px solid var(--borda); border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+  .abertura .tela { margin-top: 48px; }
+
+  /* seções */
+  section { padding: 64px 0; border-top: 1px solid var(--borda); scroll-margin-top: 64px; }  /* o topo fixo não cobre o título */
+  h2 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
+  .intro { color: var(--texto-fraco); max-width: 720px; margin: 0 0 36px; }
+  .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 22px; }
+  .cartao h3 { font-size: 17px; margin: 0 0 8px; }
+  .cartao p { margin: 0; color: var(--texto-fraco); font-size: 15px; }
+  .cartao .marcador { width: 28px; height: 3px; background: var(--destaque); border-radius: 2px; margin-bottom: 14px; }
+  .lado-a-lado { display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; align-items: center; margin-bottom: 56px; }
+  .lado-a-lado:last-child { margin-bottom: 0; }
+  .lado-a-lado.invertido { grid-template-columns: 1.25fr 1fr; }
+  .lado-a-lado.invertido .texto { order: 2; }
+  .lado-a-lado h3 { font-size: 22px; margin: 0 0 10px; }
+  .lado-a-lado p, .lado-a-lado li { color: var(--texto-fraco); }
+  ul.lista { padding-left: 18px; margin: 12px 0 0; }
+  ul.lista li { margin: 6px 0; }
+
+  /* conferir download */
+  ol.passos { counter-reset: passo; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.passos li { min-width: 0; counter-increment: passo; background: var(--painel); border: 1px solid var(--borda);
+    border-radius: 8px; padding: 18px 20px 18px 64px; position: relative; color: var(--texto-fraco); }
+  ol.passos li::before { content: counter(passo); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--destaque-fundo); color: var(--destaque); font-weight: 700;
+    display: grid; place-items: center; font-size: 14px; }
+  ol.passos strong { color: var(--texto); }
+  code, pre { font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace; font-size: 14px; }
+  pre { background: var(--fundo); border: 1px solid var(--borda); border-radius: 6px; padding: 10px 14px;
+    overflow-x: auto; margin: 10px 0 0; color: var(--texto); }
+  code { background: var(--elevado); padding: 1px 6px; border-radius: 4px; color: var(--texto); }
+  pre code { background: none; padding: 0; }
+
+  /* jogos e perguntas */
+  /* carrossel de capas: enfeite, devagar, com botão de pausar (WCAG 2.2.2) e parado para quem
+     pede menos movimento. Só anima quando o JavaScript liga (classe "anima"), porque só com ele
+     o botão de pausar existe. */
+  .carrossel { overflow: hidden; margin: 0 0 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  .faixa { display: flex; width: max-content; }
+  .faixa + .faixa { margin-top: 12px; }
+  .faixa img { display: block; flex: none; width: 230px; height: auto; margin-right: 12px; border-radius: 6px;
+    border: 1px solid var(--borda); background: var(--painel); }
+  html.anima .faixa { animation: rolar var(--duracao, 120s) linear infinite; }
+  html.anima .faixa.ao-contrario { animation-direction: reverse; animation-delay: calc(var(--duracao, 120s) / -2); }
+  html.anima .carrossel.pausado .faixa { animation-play-state: paused; }
+  @keyframes rolar { to { transform: translateX(-50%); } }
+  .controle-carrossel { display: flex; justify-content: flex-end; margin: 0 0 24px; min-height: 1px; }
+  .pausar { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: var(--texto-fraco);
+    border: 1px solid var(--borda); border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .pausar:hover { color: var(--texto); border-color: var(--borda-forte); }
+  .pausar:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+  .pausar::before { content: "\275A\275A"; font-size: 10px; letter-spacing: -1px; }
+  .pausar[aria-pressed="true"]::before { content: "\25B6"; letter-spacing: 0; }
+  .busca-jogos { margin: 0 0 28px; max-width: 420px; }
+  .busca-jogos label { display: block; font-size: 14px; font-weight: 600; color: var(--texto-fraco); margin-bottom: 6px; }
+  .busca-jogos input { width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--borda-forte);
+    background: var(--painel); color: var(--texto); font: inherit; }
+  .busca-jogos input::placeholder { color: var(--texto-apagado); }
+  .busca-jogos input:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; border-color: var(--destaque); }
+  .resultado-busca { margin: 8px 0 0; min-height: 1.6em; font-size: 14px; color: var(--texto-apagado); }
+  /* colunas encaixadas: cada card desce logo abaixo do anterior, sem buraco ao lado de um grupo pequeno */
+  .jogos-grupos { columns: 2; column-gap: 16px; }
+  .jogos-grupo { break-inside: avoid; margin: 0 0 16px; background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 18px 20px; min-width: 0; }
+  .jogos-grupo h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0 0 12px; }
+  .contagem { font-size: 13px; font-weight: 600; color: var(--destaque); background: var(--destaque-fundo);
+    border-radius: 999px; padding: 1px 9px; }
+  ul.jogos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  ul.jogos li { background: var(--elevado); border: 1px solid var(--borda); border-radius: 6px; padding: 6px 12px;
+    font-size: 15px; font-weight: 600; }
+  [hidden] { display: none !important; }
+  details { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 0 20px; margin-bottom: 10px; }
+  summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--texto-apagado); font-weight: 400; }
+  details[open] summary::after { content: "\2212"; }
+  details p { color: var(--texto-fraco); margin: 0 0 16px; }
+
+  .final { text-align: center; }
+  .final p { color: var(--texto-fraco); margin: 0 0 24px; }
+  /* rodapé: marca + duas colunas de links em cima, direitos e aviso de marcas embaixo */
+  footer { border-top: 1px solid var(--borda); background: var(--painel); color: var(--texto-apagado); font-size: 14px; }
+  .rodape { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 32px; padding-top: 40px; padding-bottom: 28px; }
+  .rodape-marca p { margin: 14px 0 0; max-width: 340px; color: var(--texto-fraco); }
+  .rodape-links { display: flex; flex-direction: column; gap: 8px; }
+  .rodape-links h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--texto-apagado); }
+  .rodape-links a { color: var(--texto-fraco); }
+  .rodape-links a:hover { color: var(--texto); }
+  .rodape-base { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 18px; padding-bottom: 32px;
+    border-top: 1px solid var(--borda); }
+  .rodape-base a { color: var(--texto-fraco); }
+  .aviso-marcas { max-width: 640px; font-size: 13px; }
+
+  /* ícones em linha (SVG da própria página, nada de fonte de ícones de fora) */
+  .icone { width: 1.05em; height: 1.05em; flex: none; }
+  .com-icone { display: inline-flex; align-items: center; gap: 6px; }
+  .selo-versao { color: var(--texto-fraco); }
+
+  /* lista completa de jogos recolhida: o carrossel fica como destaque */
+  details.todos-jogos { background: transparent; border: 0; padding: 0; margin: 0; }
+  details.todos-jogos > summary { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 6px;
+    border: 1px solid var(--borda-forte); background: var(--elevado); color: var(--texto); font-weight: 600; margin-bottom: 24px; }
+  details.todos-jogos > summary:hover { border-color: var(--destaque); }
+  details.todos-jogos > summary::after { content: "\25BE"; float: none; color: var(--texto-fraco); }
+  details.todos-jogos[open] > summary::after { content: "\25B4"; }
+
+  /* como funciona: três passos numerados, lado a lado */
+  ol.como-funciona { list-style: none; padding: 0; margin: 0; counter-reset: passo; }
+  ol.como-funciona li { counter-increment: passo; }
+  ol.como-funciona li::before { content: counter(passo); display: grid; place-items: center; width: 34px; height: 34px;
+    margin-bottom: 14px; border-radius: 50%; background: var(--destaque-fundo); color: var(--destaque); font-weight: 700; }
+
+  /* novidades da versão (geradas do CHANGELOG.md) */
+  .novidades ul.lista { margin-top: 4px; font-size: 15px; }
+  .nota-idioma { font-size: 14px; color: var(--texto-apagado); }
+  .mais-novidades { margin: 20px 0 0; }
+
+  /* pedido de jogo novo: fica à vista mesmo com a lista recolhida */
+  .pedir-jogo { margin: 0; color: var(--texto-fraco); font-size: 15px; }
+
+  .grade > *, .lado-a-lado > * { min-width: 0; }
+  @media (max-width: 860px) {
+    .abertura { padding-top: 48px; }
+    /* no celular o menu vira uma segunda linha que rola para o lado, em vez de sumir */
+    .barra { flex-wrap: wrap; height: auto; padding-top: 10px; gap: 8px 16px; }
+    .idiomas { margin-left: auto; }
+    nav { order: 3; width: 100%; margin: 0; gap: 18px; overflow-x: auto; padding: 2px 0 10px; white-space: nowrap;
+      scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+      mask-image: linear-gradient(90deg, #000 85%, transparent); }  /* o esmaecido avisa que rola */
+    nav::-webkit-scrollbar { display: none; }
+    section { scroll-margin-top: 104px; }
+    .grade { grid-template-columns: 1fr; }
+    .jogos-grupos { columns: 1; }
+    .rodape { grid-template-columns: 1fr 1fr; }
+    .rodape-marca { grid-column: 1 / -1; }
+    .lado-a-lado, .lado-a-lado.invertido { grid-template-columns: 1fr; gap: 20px; }
+    .lado-a-lado.invertido .texto { order: 0; }
+  }
+</style>
+</head>
+<body>
+
+<a class="pular" href="#conteudo"><span lang="pt">Pular para o conteúdo</span><span lang="en">Skip to content</span><span lang="es">Saltar al contenido</span></a>
+
+<header>
+  <div class="conteudo barra">
+    <a class="marca" href="#" aria-label="Besta Fera Mod Manager"><img src="assets/marca.png" alt=""><span class="nome"><strong>BESTA FERA</strong> <small>MOD MANAGER</small></span></a>
+    <nav>
+      <a href="#recursos"><span lang="pt">Recursos</span><span lang="en">Features</span><span lang="es">Funciones</span></a>
+      <a href="#seguranca"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
+      <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
+      <a href="#jogos"><span lang="pt">Jogos</span><span lang="en">Games</span><span lang="es">Juegos</span></a>
+      <a href="#perguntas"><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></a>
+      <a class="com-icone" href="https://github.com/NegativoPai/BestaFeraModManager"><svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
+    </nav>
+    <div class="idiomas" role="group" aria-label="Idioma / Language">
+      <button type="button" data-escolher="pt" aria-pressed="true">PT</button>
+      <button type="button" data-escolher="en" aria-pressed="false">EN</button>
+      <button type="button" data-escolher="es" aria-pressed="false">ES</button>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <div class="conteudo abertura">
+    <h1>
+      <span lang="pt">Mods sem <em>surpresa</em>.</span><span lang="en">Mods without <em>surprises</em>.</span><span lang="es">Mods sin <em>sorpresas</em>.</span>
+    </h1>
+    <p class="sub">
+      <span lang="pt">Gerenciador de mods para jogos de Windows que mostra arquivo por arquivo o que vai mudar, guarda backup de tudo o que substitui e desfaz com um clique.</span><span lang="en">A mod manager for Windows games that shows file by file what will change, backs up everything it replaces, and undoes it in one click.</span><span lang="es">Gestor de mods para juegos de Windows que muestra archivo por archivo lo que va a cambiar, respalda todo lo que reemplaza y lo deshace con un clic.</span>
+    </p>
+    <div class="acoes">
+      <a class="botao primario" href="https://github.com/NegativoPai/BestaFeraModManager/releases/latest/download/BestaFeraModManager-Setup.exe">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zM7.3 1.3 16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zM7.3 8.4H16V16l-8.7-1.2z"/></svg>
+        <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
+      </a>
+      <a class="botao" href="https://github.com/NegativoPai/BestaFeraModManager">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span lang="pt">Ver o código-fonte</span><span lang="en">View the source code</span><span lang="es">Ver el código fuente</span>
+      </a>
+    </div>
+    <p class="miudo">
+      <a class="selo-versao" href="https://github.com/NegativoPai/BestaFeraModManager/releases/tag/v0.1.0"><span lang="pt">Versão</span><span lang="en">Version</span><span lang="es">Versión</span> <span class="versao-app">0.1.0</span></a> ·
+      <span lang="pt">Grátis e de código aberto (GPLv3) · Windows 10 e 11, 64 bits · Não pede administrador</span><span lang="en">Free and open source (GPLv3) · Windows 10 and 11, 64-bit · No administrator rights needed</span><span lang="es">Gratis y de código abierto (GPLv3) · Windows 10 y 11, 64 bits · No pide administrador</span>
+    </p>
+        <img class="tela" lang="pt" src="assets/pt/mods.png" width="1240" height="780" alt="Aba Mods do BestaFera Mod Manager com a lista de addons e as mudanças pendentes">
+        <img class="tela" lang="en" src="assets/en/mods.png" width="1240" height="780" alt="BestaFera Mod Manager Mods tab with the addon list and pending changes">
+        <img class="tela" lang="es" src="assets/es/mods.png" width="1240" height="780" alt="Pestaña Mods de BestaFera Mod Manager con la lista de addons y los cambios pendientes">
+  </div>
+
+  <section id="como-funciona">
+    <div class="conteudo">
+      <h2><span lang="pt">Como funciona</span><span lang="en">How it works</span><span lang="es">Cómo funciona</span></h2>
+      <p class="intro"><span lang="pt">Três passos, e nada muda no jogo antes do último.</span><span lang="en">Three steps, and nothing changes in the game before the last one.</span><span lang="es">Tres pasos, y nada cambia en el juego antes del último.</span></p>
+      <ol class="grade como-funciona">
+        <li class="cartao">
+          <h3><span lang="pt">Escolha o jogo</span><span lang="en">Pick the game</span><span lang="es">Elige el juego</span></h3>
+          <p><span lang="pt">O Mod Manager acha sozinho os jogos suportados da Steam, Game Pass, Epic e GOG. Se o jogo precisa de uma ferramenta extra, como o REFramework, ela é instalada conferida.</span><span lang="en">The Mod Manager finds supported games from Steam, Game Pass, Epic and GOG on its own. If the game needs an extra tool, like REFramework, it gets installed and verified.</span><span lang="es">El Mod Manager encuentra solo los juegos compatibles de Steam, Game Pass, Epic y GOG. Si el juego necesita una herramienta extra, como REFramework, se instala verificada.</span></p>
+        </li>
+        <li class="cartao">
+          <h3><span lang="pt">Adicione os mods</span><span lang="en">Add your mods</span><span lang="es">Agrega los mods</span></h3>
+          <p><span lang="pt">Arraste o zip do mod para a janela e marque o que quer usar. Marcar só agenda: o jogo continua igual.</span><span lang="en">Drag the mod's zip into the window and tick what you want to use. Ticking only schedules: the game stays the same.</span><span lang="es">Arrastra el zip del mod a la ventana y marca lo que quieres usar. Marcar solo agenda: el juego sigue igual.</span></p>
+        </li>
+        <li class="cartao">
+          <h3><span lang="pt">Revise e aplique</span><span lang="en">Review and apply</span><span lang="es">Revisa y aplica</span></h3>
+          <p><span lang="pt">A prévia mostra cada arquivo que entra ou sai. Aplicou e não gostou? Desfaz com um clique, e os originais voltam do backup.</span><span lang="en">The preview shows every file going in or out. Applied it and didn't like it? Undo in one click, and the originals come back from the backup.</span><span lang="es">La vista previa muestra cada archivo que entra o sale. ¿Aplicaste y no te gustó? Deshaz con un clic, y los originales vuelven del respaldo.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="recursos">
+    <div class="conteudo">
+      <h2><span lang="pt">Feito para você saber o que está acontecendo</span><span lang="en">Built so you always know what is happening</span><span lang="es">Hecho para que sepas lo que está pasando</span></h2>
+      <p class="intro">
+        <span lang="pt">Um gerenciador para vários jogos, com as mesmas regras de segurança em todos. Tem jogos da RE Engine, da Unreal Engine, Cyberpunk 2077 e PAYDAY 2; outros entram com o tempo.</span><span lang="en">One manager for many games, with the same safety rules for all of them. It covers RE Engine and Unreal Engine games, Cyberpunk 2077 and PAYDAY 2; more will come over time.</span><span lang="es">Un gestor para varios juegos, con las mismas reglas de seguridad en todos. Hay juegos de RE Engine y de Unreal Engine, Cyberpunk 2077 y PAYDAY 2; otros llegarán con el tiempo.</span>
+      </p>
+      <div class="grade">
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Prévia arquivo por arquivo</span><span lang="en">File-by-file preview</span><span lang="es">Vista previa archivo por archivo</span></h3>
+          <p><span lang="pt">Marcar um mod só agenda. Antes de aplicar você vê o que é novo, o que substitui um original e o que é código.</span><span lang="en">Ticking a mod only schedules it. Before applying you see what is new, what replaces an original and what is code.</span><span lang="es">Marcar un mod solo lo agenda. Antes de aplicar ves qué es nuevo, qué reemplaza un original y qué es código.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Tudo tem volta</span><span lang="en">Everything is reversible</span><span lang="es">Todo tiene vuelta atrás</span></h3>
+          <p><span lang="pt">Todo original ganha backup conferido por hash. "Restaurar jogo original" desfaz tudo de uma vez, e uma instalação interrompida se desfaz sozinha.</span><span lang="en">Every original gets a hash-checked backup. "Restore original game" undoes everything at once, and an interrupted install rolls itself back.</span><span lang="es">Cada original recibe un respaldo verificado por hash. "Restaurar juego original" deshace todo de una vez, y una instalación interrumpida se deshace sola.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Downloads conferidos</span><span lang="en">Verified downloads</span><span lang="es">Descargas verificadas</span></h3>
+          <p><span lang="pt">Quando um jogo precisa de uma ferramenta extra (como o REFramework nos jogos da RE Engine), ela vem só da fonte oficial e só é instalada se o SHA-256 bater com o publicado.</span><span lang="en">When a game needs an extra tool (like REFramework for RE Engine games), it only comes from the official source and is only installed if the SHA-256 matches the published one.</span><span lang="es">Cuando un juego necesita una herramienta extra (como REFramework en los juegos de RE Engine), solo viene de la fuente oficial y solo se instala si el SHA-256 coincide con el publicado.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Pacotes conferidos</span><span lang="en">Checked packages</span><span lang="es">Paquetes revisados</span></h3>
+          <p><span lang="pt">Programas e scripts do Windows são recusados, zip bomba é barrado e um mod só é gravado onde o jogo lê mods: na pasta dele ou, no Days Gone, na pasta do jogo dentro do seu perfil do Windows.</span><span lang="en">Windows programs and scripts are refused, zip bombs are stopped and a mod is only written where the game reads mods: its own folder or, for Days Gone, the game's folder inside your Windows profile.</span><span lang="es">Los programas y scripts de Windows se rechazan, las zip bomba se bloquean y un mod solo se escribe donde el juego lee mods: en su carpeta o, en Days Gone, en la carpeta del juego dentro de tu perfil de Windows.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Categorias, perfis e diagnóstico</span><span lang="en">Categories, profiles and diagnostics</span><span lang="es">Categorías, perfiles y diagnóstico</span></h3>
+          <p><span lang="pt">Salve combinações de mods e troque de uma vez. O diagnóstico acha problemas comuns e corrige com um clique.</span><span lang="en">Save mod combinations and switch in one go. Diagnostics find common problems and fix them in one click.</span><span lang="es">Guarda combinaciones de mods y cambia de una vez. El diagnóstico encuentra problemas comunes y los corrige con un clic.</span></p></div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Sem telemetria, sem resto</span><span lang="en">No telemetry, no leftovers</span><span lang="es">Sin telemetría, sin restos</span></h3>
+          <p><span lang="pt">Sem conta e sem anúncio. Só usa a internet quando você pede, e só no GitHub. Ao desinstalar, pode devolver seus jogos ao original e não deixar nada no PC.</span><span lang="en">No account and no ads. It only goes online when you ask, and only to GitHub. When you uninstall, it can restore your games and leave nothing on your PC.</span><span lang="es">Sin cuenta y sin anuncios. Solo usa internet cuando tú lo pides, y solo en GitHub. Al desinstalar, puede devolver tus juegos al original y no dejar nada en tu PC.</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <div class="conteudo">
+      <div class="lado-a-lado">
+        <div class="texto">
+          <h3><span lang="pt">Revise antes de mexer no jogo</span><span lang="en">Review before touching the game</span><span lang="es">Revisa antes de tocar el juego</span></h3>
+          <p><span lang="pt">A prévia lista cada arquivo e o que acontece com ele. DLLs (código que roda dentro do jogo) aparecem em destaque, com SHA-256 e consulta no VirusTotal, e pedem uma confirmação a mais.</span><span lang="en">The preview lists every file and what happens to it. DLLs (code that runs inside the game) are highlighted, with SHA-256 and a VirusTotal lookup, and require an extra confirmation.</span><span lang="es">La vista previa lista cada archivo y lo que pasa con él. Las DLL (código que se ejecuta dentro del juego) aparecen destacadas, con SHA-256 y consulta en VirusTotal, y piden una confirmación extra.</span></p>
+          <ul class="lista">
+            <li><span lang="pt">Scripts que podem abrir programas ou carregar DLL ganham um alerta.</span><span lang="en">Scripts that can launch programs or load DLLs get a warning.</span><span lang="es">Los scripts que pueden abrir programas o cargar DLL reciben una alerta.</span></li>
+            <li><span lang="pt">Se o pacote mudar depois da prévia, nada é instalado.</span><span lang="en">If the package changes after the preview, nothing is installed.</span><span lang="es">Si el paquete cambia después de la vista previa, no se instala nada.</span></li>
+          </ul>
+        </div>
+        <img class="tela" lang="pt" src="assets/pt/previa.png" width="900" height="640" alt="Prévia das mudanças, arquivo por arquivo" loading="lazy">
+        <img class="tela" lang="en" src="assets/en/previa.png" width="900" height="640" alt="File-by-file preview of the changes" loading="lazy">
+        <img class="tela" lang="es" src="assets/es/previa.png" width="900" height="640" alt="Vista previa de los cambios, archivo por archivo" loading="lazy">
+      </div>
+      <div class="lado-a-lado invertido">
+        <div class="texto">
+          <h3><span lang="pt">Ferramentas de jogo com origem e hash conferidos</span><span lang="en">Game tools with verified source and hash</span><span lang="es">Herramientas de juego con origen y hash verificados</span></h3>
+          <p><span lang="pt">Alguns jogos precisam de uma ferramenta extra para rodar mods, como o REFramework na RE Engine. O Mod Manager baixa só da fonte oficial, explica na tela como confere e, se você preferir um arquivo baixado por conta própria, compara o hash com as versões oficiais e avisa com destaque quando não bate.</span><span lang="en">Some games need an extra tool to run mods, like REFramework on RE Engine. The Mod Manager only downloads from the official source, explains on screen how it verifies it and, if you prefer a file you downloaded yourself, compares the hash with the official versions and warns you clearly when it doesn't match.</span><span lang="es">Algunos juegos necesitan una herramienta extra para usar mods, como REFramework en RE Engine. El Mod Manager solo descarga de la fuente oficial, explica en pantalla cómo la verifica y, si prefieres un archivo que descargaste por tu cuenta, compara el hash con las versiones oficiales y te avisa claramente cuando no coincide.</span></p>
+        </div>
+        <img class="tela" lang="pt" src="assets/pt/reframework.png" width="1240" height="780" alt="Aba da ferramenta do jogo com versões oficiais e SHA-256 publicado" loading="lazy">
+        <img class="tela" lang="en" src="assets/en/reframework.png" width="1240" height="780" alt="Game tool tab with official versions and published SHA-256" loading="lazy">
+        <img class="tela" lang="es" src="assets/es/reframework.png" width="1240" height="780" alt="Pestaña de la herramienta del juego con versiones oficiales y SHA-256 publicado" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section id="novidades">
+    <div class="conteudo">
+      <h2><span lang="pt">Novidades da</span><span lang="en">What's new in</span><span lang="es">Novedades de la</span> <span class="versao-app">0.1.0</span></h2>
+      <p class="intro"><span lang="pt">O resumo do que mudou nesta versão.</span><span lang="en">A summary of what changed in this version.</span><span lang="es">El resumen de lo que cambió en esta versión.</span>
+        <span class="nota-idioma" lang="en">The changelog is written in Portuguese.</span><span class="nota-idioma" lang="es">El registro de cambios está escrito en portugués.</span></p>
+      <!-- novidades:inicio (gerado por ferramentas/gerar_site.py a partir do CHANGELOG.md; não edite à mão) -->
+      <div class="grade novidades" lang="pt-BR">
+        <div class="cartao"><div class="marcador"></div>
+          <h3>Jogos</h3>
+          <ul class="lista">
+            <li>RE Engine: todos os jogos que o REFramework suporta</li>
+            <li>Cyberpunk 2077: mods <code>.archive</code>, redscript, TweakXL, Input Loader e plugins do RED4ext</li>
+            <li>PAYDAY 2 (o atual e o legacy)</li>
+            <li>SILENT HILL 2 (o remake), Atomic Heart e Days Gone</li>
+            <li>UE4SS no SILENT HILL 2 e no Atomic Heart</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></h3>
+          <ul class="lista">
+            <li>Prévia arquivo por arquivo antes de qualquer mudança</li>
+            <li>Programas e scripts do Windows dentro de um mod recusam o pacote inteiro</li>
+            <li>O app só acessa o GitHub, e só quando você pede</li>
+            <li>A atualização pelo próprio app só abre um instalador assinado para aquela versão</li>
+          </ul>
+        </div>
+        <div class="cartao"><div class="marcador"></div>
+          <h3><span lang="pt">Uso</span><span lang="en">Using the app</span><span lang="es">Uso</span></h3>
+          <ul class="lista">
+            <li>Aba Mods em três formatos: grade com capas, detalhes ou lista compacta, no botão Exibir</li>
+            <li>Grupos na lateral: os jogos vêm agrupados por série, e o botão + cria os seus grupos</li>
+            <li>Cores e temas: a cor do app acompanha a capa do jogo aberto, ou fica fixa na que você escolher</li>
+            <li>Estados com ícone: erro, aviso, instalado e o que vai ser removido têm desenho próprio</li>
+            <li>Interface em português, inglês e espanhol</li>
+          </ul>
+        </div>
+      </div>
+      <!-- novidades:fim -->
+      <p class="mais-novidades"><a href="https://github.com/NegativoPai/BestaFeraModManager/releases/tag/v0.1.0"><span lang="pt">Ver tudo o que mudou</span><span lang="en">See everything that changed</span><span lang="es">Ver todo lo que cambió</span></a></p>
+    </div>
+  </section>
+
+  <section id="conferir">
+    <div class="conteudo">
+      <h2><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></h2>
+      <p class="intro">
+        <span lang="pt">Cada versão é gerada pelo GitHub Actions a partir do código público deste repositório. Você não precisa confiar em ninguém: dá para conferir.</span><span lang="en">Every version is built by GitHub Actions from this repository's public source code. You don't have to trust anyone: you can check.</span><span lang="es">Cada versión la genera GitHub Actions a partir del código público de este repositorio. No tienes que confiar en nadie: puedes verificarlo.</span>
+      </p>
+      <ol class="passos">
+        <li><span lang="pt"><strong>Baixe</strong> o instalador na página de releases, junto com o <code>SHA256SUMS.txt</code>.</span><span lang="en"><strong>Download</strong> the installer from the releases page, together with <code>SHA256SUMS.txt</code>.</span><span lang="es"><strong>Descarga</strong> el instalador en la página de releases, junto con el <code>SHA256SUMS.txt</code>.</span></li>
+        <li><span lang="pt"><strong>Compare o hash</strong> no PowerShell com o que está no <code>SHA256SUMS.txt</code>:</span><span lang="en"><strong>Compare the hash</strong> in PowerShell with the one in <code>SHA256SUMS.txt</code>:</span><span lang="es"><strong>Compara el hash</strong> en PowerShell con el que está en el <code>SHA256SUMS.txt</code>:</span>
+          <pre tabindex="0"><code>Get-FileHash .\BestaFeraModManager-Setup.exe -Algorithm SHA256</code></pre></li>
+        <li><span lang="pt"><strong>Opcional:</strong> confira o atestado de origem com o GitHub CLI. Ele prova que o arquivo saiu deste repositório:</span><span lang="en"><strong>Optional:</strong> check the build provenance with the GitHub CLI. It proves the file came from this repository:</span><span lang="es"><strong>Opcional:</strong> verifica la atestación de origen con GitHub CLI. Prueba que el archivo salió de este repositorio:</span>
+          <pre tabindex="0"><code>gh attestation verify .\BestaFeraModManager-Setup.exe --repo NegativoPai/BestaFeraModManager</code></pre></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="jogos">
+    <div class="conteudo">
+      <h2><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></h2>
+      <p class="intro"><span lang="pt">Detectados sozinhos na Steam, no Game Pass, na Epic e no GOG; de outro lugar, é só indicar a pasta. O Mod Manager foi feito para receber jogos de outros motores: estes são só os primeiros.</span><span lang="en">Found automatically on Steam, Game Pass, Epic and GOG; from anywhere else, just point to the folder. The Mod Manager was built to take in games from other engines: these are just the first ones.</span><span lang="es">Se detectan solos en Steam, Game Pass, Epic y GOG; de otro lugar, solo indica la carpeta. El Mod Manager se hizo para recibir juegos de otros motores: estos son solo los primeros.</span></p>
+      <!-- capas:inicio (gerado por ferramentas/gerar_site.py; não edite à mão) -->
+      <div class="carrossel" id="carrossel" aria-hidden="true">
+        <div class="faixa" style="--duracao: 144s">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/atomicheart.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/daysgone.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/silenthill2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/atomicheart.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/daysgone.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/silenthill2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+        </div>
+        <div class="faixa ao-contrario" style="--duracao: 144s">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/atomicheart.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/daysgone.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/silenthill2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re4.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re7.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re8.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/re9.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dmc5.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/sf6.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhrise.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhwilds.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/mhstories3.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/dd2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/drdr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/ggr.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/gs456.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/kunitsu.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/onimusha_wots.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/starforce.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/cyberpunk2077.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/atomicheart.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/daysgone.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/silenthill2.jpg" width="460" height="215" alt="" decoding="async">
+          <img src="assets/capas/payday2.jpg" width="460" height="215" alt="" decoding="async">
+        </div>
+      </div>
+      <!-- capas:fim -->
+      <div class="controle-carrossel">
+        <button type="button" id="pausar-carrossel" class="pausar" aria-pressed="false" hidden><span lang="pt">Pausar animação das capas</span><span lang="en">Pause cover animation</span><span lang="es">Pausar animación de portadas</span></button>
+      </div>
+      <details class="todos-jogos">
+        <summary><span lang="pt">Ver todos os jogos</span><span lang="en">See all games</span><span lang="es">Ver todos los juegos</span> <span class="contagem" data-total-jogos>24</span></summary>
+      <div class="busca-jogos">
+        <label for="buscar-jogo"><span lang="pt">Procurar jogo</span><span lang="en">Search games</span><span lang="es">Buscar juego</span></label>
+        <input id="buscar-jogo" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-controls="lista-jogos" aria-describedby="resultado-busca"
+          data-placeholder-pt="Ex.: Monster Hunter" data-placeholder-en="E.g. Monster Hunter" data-placeholder-es="Ej.: Monster Hunter">
+        <p id="resultado-busca" class="resultado-busca" role="status" aria-live="polite"></p>
+      </div>
+      <!-- jogos:inicio (gerado por ferramentas/gerar_site.py a partir do catálogo; não edite à mão) -->
+      <div class="jogos-grupos" id="lista-jogos" data-total="24">
+        <div class="jogos-grupo">
+          <h3>Resident Evil <span class="contagem">6</span></h3>
+          <ul class="jogos">
+            <li data-busca="resident evil 2 re2">Resident Evil 2</li>
+            <li data-busca="resident evil 3 re3">Resident Evil 3</li>
+            <li data-busca="resident evil 4 re4">Resident Evil 4</li>
+            <li data-busca="resident evil 7 re7">Resident Evil 7</li>
+            <li data-busca="resident evil village re8">Resident Evil Village</li>
+            <li data-busca="resident evil requiem re9">Resident Evil Requiem</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3>Monster Hunter <span class="contagem">3</span></h3>
+          <ul class="jogos">
+            <li data-busca="monster hunter rise mhrise">Monster Hunter Rise</li>
+            <li data-busca="monster hunter wilds mhwilds">Monster Hunter Wilds</li>
+            <li data-busca="monster hunter stories 3 twisted reflection mhstories3">Monster Hunter Stories 3: Twisted Reflection</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3>Onimusha <span class="contagem">2</span></h3>
+          <ul class="jogos">
+            <li data-busca="onimusha 2 samurais destiny onimusha2">Onimusha 2: Samurai&#x27;s Destiny</li>
+            <li data-busca="onimusha way of the sword onimusha wots">Onimusha: Way of the Sword</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3><span lang="pt">Outros jogos da RE Engine</span><span lang="en">Other RE Engine games</span><span lang="es">Otros juegos de RE Engine</span> <span class="contagem">8</span></h3>
+          <ul class="jogos">
+            <li data-busca="devil may cry 5 dmc5">Devil May Cry 5</li>
+            <li data-busca="street fighter 6 sf6">Street Fighter 6</li>
+            <li data-busca="dragons dogma 2 dd2">Dragon&#x27;s Dogma 2</li>
+            <li data-busca="dead rising deluxe remaster drdr">Dead Rising Deluxe Remaster</li>
+            <li data-busca="ghosts n goblins resurrection ggr">Ghosts &#x27;n Goblins Resurrection</li>
+            <li data-busca="apollo justice ace attorney trilogy gs456">Apollo Justice: Ace Attorney Trilogy</li>
+            <li data-busca="kunitsu gami path of the goddess kunitsu">Kunitsu-Gami: Path of the Goddess</li>
+            <li data-busca="mega man star force legacy collection starforce">Mega Man Star Force Legacy Collection</li>
+          </ul>
+        </div>
+        <div class="jogos-grupo">
+          <h3><span lang="pt">Outros motores</span><span lang="en">Other engines</span><span lang="es">Otros motores</span> <span class="contagem">5</span></h3>
+          <ul class="jogos">
+            <li data-busca="cyberpunk 2077 cyberpunk2077">Cyberpunk 2077</li>
+            <li data-busca="payday 2 payday2 payday 2 legacy payday2 legacy">PAYDAY 2</li>
+            <li data-busca="silent hill 2 silenthill2">SILENT HILL 2</li>
+            <li data-busca="atomic heart atomicheart">Atomic Heart</li>
+            <li data-busca="days gone daysgone">Days Gone</li>
+          </ul>
+        </div>
+      </div>
+      <!-- jogos:fim -->
+      </details>
+      <p class="pedir-jogo"><span lang="pt">Seu jogo não está na lista?</span><span lang="en">Your game isn't on the list?</span><span lang="es">¿Tu juego no está en la lista?</span>
+        <a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=pedir-jogo.yml"><span lang="pt">Peça aqui</span><span lang="en">Ask for it here</span><span lang="es">Pídelo aquí</span></a></p>
+    </div>
+  </section>
+
+  <section id="perguntas">
+    <div class="conteudo">
+      <h2><span lang="pt">Perguntas</span><span lang="en">FAQ</span><span lang="es">Preguntas</span></h2>
+      <details>
+        <summary><span lang="pt">O Windows mostrou "Editor desconhecido". É normal?</span><span lang="en">Windows says "Unknown publisher". Is that normal?</span><span lang="es">Windows muestra "Editor desconocido". ¿Es normal?</span></summary>
+        <p><span lang="pt">Sim. O programa ainda não tem assinatura digital paga, então o SmartScreen avisa. Confira o hash (seção acima) e clique em "Mais informações" e "Executar assim mesmo".</span><span lang="en">Yes. The program doesn't have a paid code-signing certificate yet, so SmartScreen warns you. Check the hash (section above), then click "More info" and "Run anyway".</span><span lang="es">Sí. El programa todavía no tiene firma digital paga, así que SmartScreen avisa. Verifica el hash (sección de arriba) y haz clic en "Más información" y "Ejecutar de todas formas".</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Como atualizar?</span><span lang="en">How do I update?</span><span lang="es">¿Cómo actualizo?</span></summary>
+        <p><span lang="pt">Pelo próprio app: clique no número da versão no canto de baixo (ou em "Verificar agora", nas Configurações). Ele mostra as novidades e, se você clicar em "Atualizar agora", baixa o instalador, confere o SHA-256 e a assinatura do mantenedor e abre de novo na versão nova. Mods, backups e configurações continuam como estão.</span><span lang="en">From inside the app: click the version number in the bottom corner (or "Check now" in Settings). It shows what's new and, if you click "Update now", downloads the installer, checks its SHA-256 and the maintainer's signature, and reopens on the new version. Mods, backups and settings stay as they are.</span><span lang="es">Desde la propia app: haz clic en el número de versión en la esquina de abajo (o en "Verificar ahora", en Configuración). Muestra las novedades y, si haces clic en "Actualizar ahora", descarga el instalador, verifica el SHA-256 y la firma del mantenedor y se abre de nuevo en la versión nueva. Los mods, respaldos y configuraciones quedan como están.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Que tipos de mod funcionam?</span><span lang="en">Which kinds of mods work?</span><span lang="es">¿Qué tipos de mods funcionan?</span></summary>
+        <p><span lang="pt"><strong>Jogos da RE Engine:</strong> mods de arquivos (com ou sem <code>modinfo.ini</code>), scripts Lua e plugins do REFramework, e mods em <code>.pak</code>, sem mexer nos <code>.pak</code> do jogo (no RE9, no MH Wilds e no MH Stories 3 eles vão para a pasta <code>pak_mods</code> do REFramework).</span><span lang="en"><strong>RE Engine games:</strong> file mods (with or without <code>modinfo.ini</code>), REFramework Lua scripts and plugins, and <code>.pak</code> mods, without touching the game's own <code>.pak</code> files (in RE9, MH Wilds and MH Stories 3 they go to REFramework's <code>pak_mods</code> folder).</span><span lang="es"><strong>Juegos de RE Engine:</strong> mods de archivos (con o sin <code>modinfo.ini</code>), scripts Lua y plugins de REFramework, y mods en <code>.pak</code>, sin tocar los <code>.pak</code> del juego (en RE9, MH Wilds y MH Stories 3 van a la carpeta <code>pak_mods</code> de REFramework).</span></p>
+        <p><span lang="pt"><strong>Cyberpunk 2077:</strong> mods <code>.archive</code>, redscript, TweakXL, Input Loader e plugins do RED4ext. Mods Lua do Cyber Engine Tweaks estão suspensos por enquanto (<a href="https://github.com/maximegmd/CyberEngineTweaks/issues/1102">entenda</a>), e REDmod ainda não é suportado.</span><span lang="en"><strong>Cyberpunk 2077:</strong> <code>.archive</code> mods, redscript, TweakXL, Input Loader and RED4ext plugins. Cyber Engine Tweaks Lua mods are on hold for now (<a href="https://github.com/maximegmd/CyberEngineTweaks/issues/1102">why</a>), and REDmod isn't supported yet.</span><span lang="es"><strong>Cyberpunk 2077:</strong> mods <code>.archive</code>, redscript, TweakXL, Input Loader y plugins de RED4ext. Los mods Lua de Cyber Engine Tweaks están suspendidos por ahora (<a href="https://github.com/maximegmd/CyberEngineTweaks/issues/1102">por qué</a>), y REDmod todavía no es compatible.</span></p>
+        <p><span lang="pt"><strong>PAYDAY 2</strong> (o atual, 64-bit, e o legacy, 32-bit): mods de arquivos em <code>assets/mod_overrides</code>, mods Lua do SuperBLT em <code>mods</code> e mapas do BeardLib em <code>maps</code>. O SuperBLT da versão 64-bit é instalado pela aba Frameworks, direto da release oficial. Mods para baixar: <a href="https://modworkshop.net/g/payday-2">ModWorkshop</a>.</span><span lang="en"><strong>PAYDAY 2</strong> (current 64-bit and legacy 32-bit): file mods in <code>assets/mod_overrides</code>, SuperBLT Lua mods in <code>mods</code> and BeardLib maps in <code>maps</code>. SuperBLT for the 64-bit version is installed from the Frameworks tab, straight from the official release. Where to get mods: <a href="https://modworkshop.net/g/payday-2">ModWorkshop</a>.</span><span lang="es"><strong>PAYDAY 2</strong> (el actual de 64 bits y el legacy de 32 bits): mods de archivos en <code>assets/mod_overrides</code>, mods Lua de SuperBLT en <code>mods</code> y mapas de BeardLib en <code>maps</code>. SuperBLT para la versión de 64 bits se instala desde la pestaña Frameworks, directo de la release oficial. Dónde bajar mods: <a href="https://modworkshop.net/g/payday-2">ModWorkshop</a>.</span></p>
+        <p><span lang="pt"><strong>Jogos da Unreal Engine</strong> (SILENT HILL 2, Atomic Heart e Days Gone): mods em <code>.pak</code> (com <code>.utoc</code> e <code>.ucas</code> quando o jogo usa), que vão para a pasta <code>~mods</code>, e, no SILENT HILL 2 e no Atomic Heart, com o UE4SS instalado à mão, mods de script em Lua, mods em DLL e mods de Blueprint. A linha do mod no <code>mods.txt</code> quem escreve é o app. O SILENT HILL 2 pede um UE4SS mais novo e o Atomic Heart, o da comunidade: a aba Frameworks explica e leva até a página certa.</span><span lang="en"><strong>Unreal Engine games</strong> (SILENT HILL 2, Atomic Heart and Days Gone): <code>.pak</code> mods (with <code>.utoc</code> and <code>.ucas</code> when the game uses them), which go to the <code>~mods</code> folder, and, in SILENT HILL 2 and Atomic Heart, with UE4SS installed by hand, Lua script mods, DLL mods and Blueprint mods. The app writes the mod's line in <code>mods.txt</code> for you. SILENT HILL 2 needs a newer UE4SS and Atomic Heart needs the community build: the Frameworks tab explains it and links to the right page.</span><span lang="es"><strong>Juegos de Unreal Engine</strong> (SILENT HILL 2, Atomic Heart y Days Gone): mods en <code>.pak</code> (con <code>.utoc</code> y <code>.ucas</code> cuando el juego los usa), que van a la carpeta <code>~mods</code> y, en SILENT HILL 2 y Atomic Heart, con UE4SS instalado a mano, mods de script en Lua, mods en DLL y mods de Blueprint. La línea del mod en <code>mods.txt</code> la escribe la app. SILENT HILL 2 pide un UE4SS más nuevo y Atomic Heart, el de la comunidad: la pestaña Frameworks lo explica y lleva a la página correcta.</span></p>
+        <p><span lang="pt">O mod vem em <code>.zip</code> ou pasta, e dá para importar vários de uma vez. O que o app não reconhece é recusado com o motivo, em vez de ir para o jogo no chute.</span><span lang="en">Mods come as a <code>.zip</code> or a folder, and you can import several at once. Anything the app doesn't recognize is refused with the reason, instead of going into the game on a guess.</span><span lang="es">El mod viene en <code>.zip</code> o carpeta, y se pueden importar varios a la vez. Lo que la app no reconoce se rechaza con el motivo, en vez de ir al juego a ciegas.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Onde ficam os backups?</span><span lang="en">Where are the backups?</span><span lang="es">¿Dónde quedan los respaldos?</span></summary>
+        <p><span lang="pt">Em <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. O botão "Abrir pasta de dados" nas Configurações leva até lá.</span><span lang="en">In <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. The "Open data folder" button in Settings takes you there.</span><span lang="es">En <code>%LOCALAPPDATA%\BestaFera Mod Manager</code>. El botón "Abrir carpeta de datos" en Configuración te lleva ahí.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Desinstalar deixa alguma coisa para trás?</span><span lang="en">Does uninstalling leave anything behind?</span><span lang="es">¿Desinstalar deja algo atrás?</span></summary>
+        <p><span lang="pt">Você escolhe. Se algum jogo ainda tiver mods, o desinstalador pergunta: devolvendo os jogos ao original, ele apaga o programa, os atalhos e a pasta de dados, e não sobra nada. Mantendo os mods, a pasta de dados fica, com os backups, e o app reconhece tudo se você instalar de novo. Ela também fica se um jogo não puder ser restaurado naquela hora (aberto, por exemplo), e ele avisa.</span><span lang="en">It's up to you. If any game still has mods, the uninstaller asks: if you restore the games, it deletes the program, the shortcuts and the data folder, and nothing is left. If you keep the mods, the data folder stays, with the backups, and the app recognizes everything if you install it again. It also stays if a game can't be restored at that moment (because it's running, for example), and it tells you.</span><span lang="es">Tú eliges. Si algún juego todavía tiene mods, el desinstalador pregunta: si devuelves los juegos al original, borra el programa, los accesos directos y la carpeta de datos, y no queda nada. Si conservas los mods, la carpeta de datos se queda, con los respaldos, y la app reconoce todo si la instalas de nuevo. También se queda si un juego no se puede restaurar en ese momento (por ejemplo, porque está abierto), y te avisa.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">É de código aberto? Foi feito com IA?</span><span lang="en">Is it open source? Was it made with AI?</span><span lang="es">¿Es de código abierto? ¿Se hizo con IA?</span></summary>
+        <p><span lang="pt">Sim para as duas. O código é aberto (GPLv3) e qualquer pessoa pode ajudar. Ele foi escrito com bastante ajuda de IA, e cada mudança passa por testes automáticos e revisão de segurança. Os detalhes estão no <a href="https://github.com/NegativoPai/BestaFeraModManager#readme">README</a>.</span><span lang="en">Yes to both. The code is open (GPLv3) and anyone can help. It was written with heavy AI assistance, and every change goes through automated tests and a security review. Details are in the <a href="https://github.com/NegativoPai/BestaFeraModManager#readme">README</a>.</span><span lang="es">Sí a las dos. El código es abierto (GPLv3) y cualquiera puede ayudar. Se escribió con mucha ayuda de IA, y cada cambio pasa por pruebas automáticas y revisión de seguridad. Los detalles están en el <a href="https://github.com/NegativoPai/BestaFeraModManager#readme">README</a>.</span></p>
+      </details>
+      <details>
+        <summary><span lang="pt">Algo não funcionou. Onde eu aviso?</span><span lang="en">Something didn't work. Where do I report it?</span><span lang="es">Algo no funcionó. ¿Dónde aviso?</span></summary>
+        <p><span lang="pt"><a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=problema.yml">Abra um relato aqui</a>. Conte o que fez, o jogo e, se der, cole a mensagem de erro ou o Diagnóstico (sem o seu nome de usuário nos caminhos). Falha de segurança é pelo <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/.github/SECURITY.md">relato privado</a>, não em issue pública.</span><span lang="en"><a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=problema.yml">Open a report here</a>. Tell us what you did, the game and, if you can, paste the error message or the Diagnostics (without your user name in paths). Security issues go through the <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/.github/SECURITY.md">private report</a>, not a public issue.</span><span lang="es"><a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=problema.yml">Abre un reporte aquí</a>. Cuenta qué hiciste, el juego y, si puedes, pega el mensaje de error o el Diagnóstico (sin tu nombre de usuario en las rutas). Las fallas de seguridad van por el <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/.github/SECURITY.md">reporte privado</a>, no en un issue público.</span></p>
+        <p><span lang="pt">Quer um jogo novo? Use o <a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=pedir-jogo.yml">pedido de jogo</a>.</span><span lang="en">Want a new game? Use the <a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=pedir-jogo.yml">game request</a>.</span><span lang="es">¿Quieres un juego nuevo? Usa la <a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=pedir-jogo.yml">solicitud de juego</a>.</span></p>
+      </details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="conteudo">
+      <h2><span lang="pt">Pronto para testar?</span><span lang="en">Ready to try it?</span><span lang="es">¿Listo para probarlo?</span></h2>
+      <p><span lang="pt">Grátis, sem conta e sem anúncio.</span><span lang="en">Free, no account and no ads.</span><span lang="es">Gratis, sin cuenta y sin anuncios.</span></p>
+      <a class="botao primario" href="https://github.com/NegativoPai/BestaFeraModManager/releases/latest/download/BestaFeraModManager-Setup.exe">
+        <svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zM7.3 1.3 16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zM7.3 8.4H16V16l-8.7-1.2z"/></svg>
+        <span lang="pt">Baixar para Windows</span><span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="conteudo rodape">
+    <div class="rodape-marca">
+      <a class="marca" href="#" aria-label="Besta Fera Mod Manager"><img src="assets/marca.png" alt="" width="36" height="36"><span class="nome"><strong>BESTA FERA</strong> <small>MOD MANAGER</small></span></a>
+      <p><span lang="pt">Mods sem surpresa: prévia arquivo por arquivo, backup de tudo e nada de telemetria.</span><span lang="en">Mods without surprises: file-by-file preview, backup of everything and no telemetry.</span><span lang="es">Mods sin sorpresas: vista previa archivo por archivo, respaldo de todo y nada de telemetría.</span></p>
+    </div>
+    <nav class="rodape-links" aria-label="Projeto">
+      <h3><span lang="pt">Projeto</span><span lang="en">Project</span><span lang="es">Proyecto</span></h3>
+      <a href="https://github.com/NegativoPai/BestaFeraModManager/releases/latest/download/BestaFeraModManager-Setup.exe"><span lang="pt">Baixar</span><span lang="en">Download</span><span lang="es">Descargar</span></a>
+      <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/CHANGELOG.md"><span lang="pt">Novidades</span><span lang="en">Changelog</span><span lang="es">Novedades</span></a>
+      <a href="#conferir"><span lang="pt">Conferir o download</span><span lang="en">Verify the download</span><span lang="es">Verificar la descarga</span></a>
+      <a href="#jogos"><span lang="pt">Jogos suportados</span><span lang="en">Supported games</span><span lang="es">Juegos compatibles</span></a>
+    </nav>
+    <nav class="rodape-links" aria-label="Comunidade">
+      <h3><span lang="pt">Comunidade</span><span lang="en">Community</span><span lang="es">Comunidad</span></h3>
+      <a class="com-icone" href="https://github.com/NegativoPai/BestaFeraModManager"><svg class="icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span lang="pt">Código-fonte</span><span lang="en">Source code</span><span lang="es">Código fuente</span></a>
+      <a href="https://github.com/NegativoPai/BestaFeraModManager/issues/new?template=problema.yml"><span lang="pt">Relatar um problema</span><span lang="en">Report a problem</span><span lang="es">Reportar un problema</span></a>
+      <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/.github/CONTRIBUTING.md"><span lang="pt">Como contribuir</span><span lang="en">Contributing</span><span lang="es">Cómo contribuir</span></a>
+      <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/.github/SECURITY.md"><span lang="pt">Segurança</span><span lang="en">Security</span><span lang="es">Seguridad</span></a>
+    </nav>
+  </div>
+  <div class="conteudo rodape-base">
+    <span>&copy; <span id="ano">2026</span> <a href="https://github.com/NegativoPai">NegativoPai</a> · <a href="https://github.com/NegativoPai/BestaFeraModManager/blob/main/LICENSE"><span lang="pt">Licença GPLv3</span><span lang="en">GPLv3 License</span><span lang="es">Licencia GPLv3</span></a> · <a href="https://github.com/NegativoPai/BestaFeraModManager/releases/tag/v0.1.0">v<span class="versao-app">0.1.0</span></a></span>
+    <span class="aviso-marcas"><span lang="pt">Usa ferramentas de terceiros, como o REFramework de praydog. Não é afiliado a nenhuma empresa de jogos. Nomes e capas dos jogos são marcas dos seus donos e aparecem só para identificar cada jogo. Windows é marca da Microsoft.</span><span lang="en">Uses third-party tools, such as praydog's REFramework. Not affiliated with any game company. Game names and covers are trademarks of their owners and are shown only to identify each game. Windows is a trademark of Microsoft.</span><span lang="es">Usa herramientas de terceros, como REFramework de praydog. No está afiliado a ninguna empresa de juegos. Los nombres y portadas de los juegos son marcas de sus dueños y aparecen solo para identificar cada juego. Windows es marca de Microsoft.</span></span>
+  </div>
+</footer>
+
+<script>
+  // Ano do rodapé: o HTML já traz o ano da última geração; aqui só acompanha o relógio de quem visita.
+  (function () {
+    var ano = document.getElementById("ano");
+    if (ano) { ano.textContent = String(new Date().getFullYear()); }
+  })();
+</script>
+<script>
+  // Idioma: escolha salva no navegador (se ele deixar) ou o idioma do sistema.
+  (function () {
+    var raiz = document.documentElement;
+    var IDIOMAS = { pt: "pt-BR", en: "en-US", es: "es-419" };
+    function aplicar(idioma) {
+      raiz.setAttribute("data-idioma", idioma);
+      raiz.setAttribute("lang", IDIOMAS[idioma]);
+      document.querySelectorAll("[data-escolher]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-escolher") === idioma));
+      });
+      document.dispatchEvent(new Event("bf-idioma"));
+    }
+    var salvo = null;
+    try { salvo = localStorage.getItem("bf-idioma"); } catch (e) { /* janela privada: segue sem salvar */ }
+    var navegador = (navigator.language || "").toLowerCase().slice(0, 2);
+    var sistema = IDIOMAS.hasOwnProperty(navegador) ? navegador : "en";
+    aplicar(IDIOMAS.hasOwnProperty(salvo) ? salvo : sistema);
+    document.querySelectorAll("[data-escolher]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var idioma = b.getAttribute("data-escolher");
+        aplicar(idioma);
+        try { localStorage.setItem("bf-idioma", idioma); } catch (e) { /* sem armazenamento: só nesta visita */ }
+      });
+    });
+  })();
+</script>
+<script>
+  // Carrossel de capas: só anima se o sistema não pede menos movimento, e sempre com o botão
+  // de pausar à vista. A escolha de pausar vale só para esta visita.
+  (function () {
+    var carrossel = document.getElementById("carrossel");
+    var botao = document.getElementById("pausar-carrossel");
+    if (!carrossel || !botao) { return; }
+    var menosMovimento = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    function atualizar() {
+      var anima = !(menosMovimento && menosMovimento.matches);
+      document.documentElement.classList.toggle("anima", anima);
+      botao.hidden = !anima;
+    }
+    botao.addEventListener("click", function () {
+      var pausado = botao.getAttribute("aria-pressed") !== "true";
+      botao.setAttribute("aria-pressed", String(pausado));
+      carrossel.classList.toggle("pausado", pausado);
+    });
+    if (menosMovimento && menosMovimento.addEventListener) { menosMovimento.addEventListener("change", atualizar); }
+    atualizar();
+  })();
+</script>
+<script>
+  // Busca na lista de jogos. A lista vem pronta no HTML (gerada do catálogo), então sem
+  // JavaScript tudo continua visível; aqui só se escondem os que não batem com o que foi digitado.
+  // Só textContent e atributos: nada digitado vira HTML.
+  (function () {
+    var campo = document.getElementById("buscar-jogo");
+    var lista = document.getElementById("lista-jogos");
+    var status = document.getElementById("resultado-busca");
+    if (!campo || !lista || !status) { return; }
+    var total = Number(lista.getAttribute("data-total")) || 0;
+    var TEXTOS = {
+      pt: { todos: function (n) { return n + " jogos suportados."; },
+            alguns: function (n, t) { return (n === 1 ? "1 jogo" : n + " jogos") + " de " + t + "."; },
+            nenhum: "Nenhum jogo encontrado." },
+      en: { todos: function (n) { return n + " supported games."; },
+            alguns: function (n, t) { return (n === 1 ? "1 game" : n + " games") + " of " + t + "."; },
+            nenhum: "No games found." },
+      es: { todos: function (n) { return n + " juegos compatibles."; },
+            alguns: function (n, t) { return (n === 1 ? "1 juego" : n + " juegos") + " de " + t + "."; },
+            nenhum: "No se encontró ningún juego." }
+    };
+    // Mesma regra de normalizar() em ferramentas/gerar_site.py.
+    function normalizar(texto) {
+      return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+    function idioma() {
+      var i = document.documentElement.getAttribute("data-idioma");
+      return TEXTOS.hasOwnProperty(i) ? i : "en";
+    }
+    function filtrar() {
+      var palavras = normalizar(campo.value).split(" ").filter(Boolean);
+      var visiveis = 0;
+      lista.querySelectorAll(".jogos-grupo").forEach(function (grupo) {
+        var noGrupo = 0;
+        grupo.querySelectorAll("li[data-busca]").forEach(function (item) {
+          var termos = item.getAttribute("data-busca");
+          var bate = palavras.every(function (p) { return termos.indexOf(p) !== -1; });
+          item.hidden = !bate;
+          if (bate) { noGrupo += 1; }
+        });
+        grupo.hidden = noGrupo === 0;
+        visiveis += noGrupo;
+      });
+      var t = TEXTOS[idioma()];
+      status.textContent = palavras.length === 0 ? t.todos(total) : (visiveis === 0 ? t.nenhum : t.alguns(visiveis, total));
+    }
+    function traduzir() {
+      campo.setAttribute("placeholder", campo.getAttribute("data-placeholder-" + idioma()) || "");
+      filtrar();
+    }
+    campo.addEventListener("input", filtrar);
+    document.addEventListener("bf-idioma", traduzir);
+    traduzir();
+  })();
+</script>
+</body>
+</html>
