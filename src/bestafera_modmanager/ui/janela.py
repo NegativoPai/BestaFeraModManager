@@ -3,6 +3,7 @@ e, durante tarefas longas (importar vários mods, conferir arquivos, baixar), a 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QFileInfo, QModelIndex, QPoint, QRect, QRectF, QSize, Qt, Signal
@@ -47,7 +48,7 @@ from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import GrupoDeJogos, JogoInstalado
 from ..i18n import marcar, t, tn
 from ..nucleo import reframework
-from . import dialogos, tema
+from . import atalhos, dialogos, tema
 from .atualizacao import DialogoAtualizacao
 from .cabecalho import Cabecalho
 from .executor import Executor
@@ -90,7 +91,7 @@ _ALTURA_DIVISORIA = 14  # o cabeçalho de grupo com a lateral recolhida: só um 
 _LARGURA_LATERAL, _LARGURA_RECOLHIDA = 260, 72
 _MARGEM_LATERAL, _MARGEM_RECOLHIDA = 14, 5
 _LADO_ICONE = 32
-_ATALHO_LATERAL = "Ctrl+B"
+_ESTILO_RODAPE = "QPushButton#link { color: %s; font-weight: 600; padding: 0 8px; }"
 # A partir de quantos jogos a lista ganha cabeçalhos de série. Com poucos, os cabeçalhos só
 # ocupariam espaço; com muitos, eles ajudam a achar o jogo.
 AGRUPAR_A_PARTIR_DE = 5
@@ -235,6 +236,7 @@ class JanelaPrincipal(QMainWindow):
         self.executor.progresso.connect(self._progredir)
         self.executor.cancelavel.connect(self._mostrar_cancelar)
         self._descricao_ocupado = ""
+        self._ao_liberar: Callable[[], None] | None = None  # atalho que espera a aba Mods carregar
         self._jogos: list[JogoInstalado] = []
         self._nova_versao: NovaVersao | None = None
         self._versao_conferida = False
@@ -243,6 +245,7 @@ class JanelaPrincipal(QMainWindow):
         self.resize(1240, 780)
         self.setAcceptDrops(True)
         self._montar()
+        self._ligar_atalhos()
         self._restaurar_janela()
         self.executor.rodar(
             t("Conferindo instalações interrompidas..."),
@@ -303,8 +306,52 @@ class JanelaPrincipal(QMainWindow):
         self.statusBar().addWidget(self._barra_progresso())  # widget comum: fica à esquerda
         self.versao = botao("v" + __version__, "link")
         self.versao.clicked.connect(self._clicar_versao)
+        self.botao_atalhos = botao(t("Atalhos"), "link", "%s (%s)" % (t("Atalhos de teclado"), atalhos.AJUDA))
+        self.botao_atalhos.setStyleSheet(_ESTILO_RODAPE % tema.TEXTO_APAGADO)
+        self.botao_atalhos.clicked.connect(self._mostrar_atalhos)
+        self.statusBar().addPermanentWidget(self.botao_atalhos)
         self.statusBar().addPermanentWidget(self.versao)
         self._pintar_versao(None)
+
+    def _ligar_atalhos(self) -> None:
+        """As teclas de ui/atalhos.py. Só o F1 vale durante uma tarefa: nessa hora as abas e a
+        lateral ficam desligadas, e o teclado não pode ser um jeito de passar por cima disso."""
+
+        def ligar(teclas: str, acao: Callable[[], None], sempre: bool = False) -> None:
+            def executar() -> None:
+                if sempre or self.abas.isEnabled():
+                    acao()
+
+            QShortcut(QKeySequence(teclas), self, executar)
+
+        ligar(atalhos.AJUDA, self._mostrar_atalhos, sempre=True)
+        ligar(atalhos.LATERAL, self._alternar_lateral)
+        ligar(atalhos.PROCURAR, lambda: self._carregar_jogos(detectar=True))
+        ligar(atalhos.BUSCA, lambda: self._na_aba_mods(self.mods.focar_busca))
+        ligar(atalhos.IMPORTAR, lambda: self._na_aba_mods(self.mods.escolher_zip))
+        # O Enter do teclado numérico é outra tecla para o Qt.
+        for teclas in (atalhos.PREVIA, "Ctrl+Return"):
+            ligar(teclas, lambda: self._na_aba_mods(self.mods.revisar_pendentes))
+        for n in range(atalhos.MAXIMO_DE_ABAS):
+            ligar("Ctrl+%d" % (n + 1), lambda n=n: self._ir_para_aba(n))
+
+    def _mostrar_atalhos(self) -> None:
+        atalhos.DialogoAtalhos(self).exec()
+
+    def _na_aba_mods(self, acao: Callable[[], None]) -> None:
+        if self._jogo_atual() is None:
+            return
+        self.abas.setCurrentWidget(self.mods)
+        if self.abas.isEnabled():
+            acao()
+        else:  # vindo de outra aba, os mods são relidos, e campo desligado não recebe o foco
+            self._ao_liberar = acao
+
+    def _ir_para_aba(self, posicao: int) -> None:
+        """A aba na posição em que a pessoa a vê: as que não valem para o jogo aberto não contam."""
+        visiveis = [i for i in range(self.abas.count()) if self.abas.isTabVisible(i)]
+        if posicao < len(visiveis):
+            self.abas.setCurrentIndex(visiveis[posicao])
 
     def _barra_progresso(self) -> QWidget:
         """Rodapé, à esquerda: nome do item atual + barra, como a cópia de arquivos do Windows.
@@ -424,7 +471,6 @@ class JanelaPrincipal(QMainWindow):
         self.recolher.setIconSize(QSize(11, 11))
         self.recolher.setFixedSize(24, 22)
         self.recolher.clicked.connect(lambda: self._alternar_lateral())
-        QShortcut(QKeySequence(_ATALHO_LATERAL), self, self.recolher.click)  # desligado junto com o botão
         titulo_lista.addWidget(self.recolher)
         v.addLayout(titulo_lista)
         v.addWidget(self.lista_jogos, 1)
@@ -453,7 +499,7 @@ class JanelaPrincipal(QMainWindow):
         self.barra_lateral.setFixedWidth(_LARGURA_RECOLHIDA if recolhida else _LARGURA_LATERAL)
         texto = t("Abrir a barra lateral") if recolhida else t("Recolher a barra lateral")
         self.recolher.setIcon(icone_colorido("abrir_lateral.svg" if recolhida else "recolher.svg", tema.TEXTO, 11))
-        self.recolher.setToolTip(dica_segura("%s (%s)" % (texto, _ATALHO_LATERAL)))
+        self.recolher.setToolTip(dica_segura("%s (%s)" % (texto, atalhos.LATERAL)))
         self.recolher.setAccessibleName(texto)
         self._delegado_jogos.recolhida = recolhida
         self.lista_jogos.scheduleDelayedItemsLayout()  # as alturas das linhas mudaram
@@ -830,7 +876,7 @@ class JanelaPrincipal(QMainWindow):
             cor, dica = tema.OK, t("Você está na versão mais recente.")
         else:
             cor, dica = tema.TEXTO_APAGADO, t("Versão instalada. Clique para verificar se há uma nova.")
-        self.versao.setStyleSheet("QPushButton#link { color: %s; font-weight: 600; padding: 0 8px; }" % cor)
+        self.versao.setStyleSheet(_ESTILO_RODAPE % cor)
         self.versao.setToolTip(dica_segura(dica))
 
     def _clicar_versao(self) -> None:
@@ -891,6 +937,9 @@ class JanelaPrincipal(QMainWindow):
             self.cancelar.hide()
             self.progresso_barra.reset()
             self.statusBar().clearMessage()
+            acao, self._ao_liberar = self._ao_liberar, None
+            if acao:
+                acao()
 
     def _restaurar_janela(self) -> None:
         geometria = self.mm.config().geometria

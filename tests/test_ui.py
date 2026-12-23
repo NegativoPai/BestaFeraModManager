@@ -893,3 +893,70 @@ def test_lateral_recolhida_mostra_as_iniciais_de_jogo_sem_icone(app, mm, jogo):
     cores = {imagem.pixel(x, y) for x in range(imagem.width()) for y in range(imagem.height())}
     assert len(cores) > 1
     janela.close()
+
+
+def _apertar(app, janela, teclas):
+    """Dispara o atalho da janela com essas teclas, como o teclado faria."""
+    encontrados = [a for a in janela.findChildren(QtGui.QShortcut) if a.key() == QtGui.QKeySequence(teclas)]
+    assert len(encontrados) == 1, teclas  # nem faltando, nem repetido (o Qt ignora atalho ambíguo)
+    encontrados[0].activated.emit()
+    app.processEvents()
+
+
+def test_atalhos_de_teclado(app, mm, jogo, tmp_path, monkeypatch):
+    from conftest import criar_zip
+
+    from bestafera_modmanager.ui import atalhos
+
+    monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])  # teste nunca usa a internet
+    mm.importar(jogo, criar_zip(tmp_path / "m.zip", {"natives/STM/a.tex": "MOD"}))
+    janela = _janela_com_grupos(mm, [jogo])
+    esperar(app, janela.executor)
+    chamados = []
+    monkeypatch.setattr(janela.mods, "_revisar", lambda: chamados.append("previa"))
+    monkeypatch.setattr(janela.mods, "_importar_zip", lambda: chamados.append("zip"))
+    monkeypatch.setattr(janela, "_carregar_jogos", lambda detectar: chamados.append("procurar"))
+    monkeypatch.setattr(atalhos.DialogoAtalhos, "exec", lambda _self: chamados.append("ajuda"))
+
+    visiveis = [i for i in range(janela.abas.count()) if janela.abas.isTabVisible(i)]
+    assert len(visiveis) < janela.abas.count()  # o RE2 não tem a aba Frameworks: ela não conta
+    for n, i in enumerate(visiveis):
+        _apertar(app, janela, "Ctrl+%d" % (n + 1))
+        esperar(app, janela.executor)  # há aba que carrega ao abrir, e a janela fica ocupada
+        assert janela.abas.currentIndex() == i
+    _apertar(app, janela, "Ctrl+7")  # não há sétima aba: fica onde está
+    assert janela.abas.currentIndex() == visiveis[-1]
+
+    _apertar(app, janela, atalhos.BUSCA)  # vindo de outra aba: o foco espera os mods carregarem
+    esperar(app, janela.executor)
+    assert janela.focusWidget() is janela.mods.busca
+    _apertar(app, janela, "Ctrl+Return")
+    assert chamados == []  # nada pendente: não abre prévia vazia
+    janela.mods._desejado[mm.situacao(jogo)[0].chave] = True
+    for teclas in ("Ctrl+Return", atalhos.PREVIA, atalhos.IMPORTAR, atalhos.PROCURAR, atalhos.AJUDA):
+        _apertar(app, janela, teclas)
+    janela.botao_atalhos.click()  # o mesmo que o F1, para quem não conhece a tecla
+    assert chamados == ["previa", "previa", "zip", "procurar", "ajuda", "ajuda"]
+    assert janela.abas.currentWidget() is janela.mods
+
+    chamados.clear()
+    janela._ocupado(True, "Importando...")
+    for teclas in ("Ctrl+Return", atalhos.IMPORTAR, atalhos.PROCURAR, atalhos.LATERAL, atalhos.AJUDA):
+        _apertar(app, janela, teclas)
+    assert chamados == ["ajuda"] and not mm.config().lateral_recolhida
+    janela._ocupado(False, "")
+    janela.close()
+
+
+@pytest.mark.parametrize("idioma", ["pt_BR", "en_US", "es_419"])
+def test_janela_de_atalhos_lista_todos(app, idioma):
+    from bestafera_modmanager.i18n import t
+    from bestafera_modmanager.ui.atalhos import ATALHOS, DialogoAtalhos
+
+    definir_idioma(idioma)
+    try:
+        dialogo = DialogoAtalhos()
+        textos = {r.text() for r in dialogo.findChildren(QtWidgets.QLabel)}
+        assert {t(a.texto) for a in ATALHOS} <= textos
+    finally:
+        definir_idioma("pt_BR")

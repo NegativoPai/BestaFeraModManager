@@ -2,6 +2,7 @@
 
 ## 0.1.1
 - **Barra lateral recolhida:** o botão ao lado de JOGOS, ou **Ctrl+B**, deixa só os ícones dos jogos e abre espaço para a lista de mods. O nome do jogo aparece ao parar o mouse no ícone, e o app lembra a escolha.
+- **Atalhos de teclado:** buscar, importar, ver a prévia, trocar de aba e procurar jogos sem o mouse. **F1**, ou **Atalhos** no rodapé, abre a lista completa.
 - **Prévia:** a coluna que diz o que acontece com cada arquivo não corta mais a frase, nas três línguas.
 - **Mods em `.7z` e `.rar`:** o app continua sem abrir esses arquivos, mas agora explica o que fazer: extrair e arrastar a pasta.
 

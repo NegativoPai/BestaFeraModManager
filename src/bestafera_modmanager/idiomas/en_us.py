@@ -821,6 +821,28 @@ TEXTOS: dict[str, str] = {
         'Expand the sidebar',
     'Recolher a barra lateral':
         'Collapse the sidebar',
+    'Abrir esta lista':
+        'Open this list',
+    'Atalhos':
+        'Shortcuts',
+    'Fechar':
+        'Close',
+    'Atalhos de teclado':
+        'Keyboard shortcuts',
+    'Buscar um mod':
+        'Search for a mod',
+    'Espaço':
+        'Space',
+    'Importar mods em .zip':
+        'Import .zip mods',
+    'Ir para uma aba, na ordem em que aparecem':
+        'Go to a tab, in the order shown',
+    'Marcar ou desmarcar o mod selecionado':
+        'Check or uncheck the selected mod',
+    'Recolher ou abrir a barra lateral':
+        'Collapse or expand the sidebar',
+    'Ver a prévia das mudanças pendentes':
+        'See the preview of pending changes',
     'Criar um grupo de jogos':
         'Create a group of games',
     'Pôr no grupo':
