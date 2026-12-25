@@ -40,6 +40,7 @@ IGNORAR = {"desktop.ini", "thumbs.db", ".ds_store", METADADOS}
 # ("Mod v2/Arquivos/natives/..." tem duas). Mais que isso costuma ser pacote de outra coisa.
 PROFUNDIDADE_EMBRULHO = 3
 _EXT_CAPA = (".jpg", ".jpeg", ".png")
+_EXT_COMPACTADOS = {".7z", ".rar"}  # o app não abre, mas explica o que fazer
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ def importar(
         elif zipfile.is_zipfile(origem):
             _extrair_zip(origem, temporario, andamento, reconhecer)
         else:
-            raise PacoteInvalidoErro(t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=origem.name))
+            raise PacoteInvalidoErro(motivo_do_formato(origem.name))
         andamento.conferir()  # último ponto para cancelar: depois daqui a biblioteca muda
         _recusar_programas(temporario)
         _completar_pasta_de_mod(temporario, regras)
@@ -373,6 +374,17 @@ def _listar_pasta(origem: Path) -> list[tuple[str, int]]:
                 t("A pasta passa de {gb} GB. Isso não parece um mod.", gb=seguranca.MAX_TOTAL_BYTES // 1024**3)
             )
     return itens
+
+
+def motivo_do_formato(nome: str) -> str:
+    """Por que um arquivo que não é .zip não entra. Muitos mods são publicados em .7z e .rar: para
+    eles a mensagem ensina o caminho, porque a pasta extraída entra normalmente."""
+    if Path(nome).suffix.lower() in _EXT_COMPACTADOS:
+        return t(
+            "O app não abre .7z nem .rar. Extraia o arquivo e arraste a pasta que sair dele para cá ({nome}).",
+            nome=nome,
+        )
+    return t("Formato não suportado: use .zip ou uma pasta ({nome}).", nome=nome)
 
 
 def _recusar_pasta_de_zips(itens: list[tuple[str, int]]) -> None:

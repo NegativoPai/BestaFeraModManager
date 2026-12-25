@@ -253,6 +253,8 @@ QLabel#selo[tom="neutro"] {{ color: {TEXTO_FRACO}; background: {ELEVADO}; }}
 QLabel#selo[tom="ok"] {{ color: {OK}; background: {OK_FUNDO}; }}
 QLabel#selo[tom="aviso"] {{ color: {AVISO}; background: {AVISO_FUNDO}; border: 1px solid {AVISO}; }}
 QLabel#selo[tom="erro"] {{ color: {ERRO}; background: {ERRO_FUNDO}; border: 1px solid {ERRO}; }}
+QLabel#tecla {{ background: {ELEVADO}; border: 1px solid {BORDA_FORTE}; border-radius: 4px;
+    padding: 3px 8px; font-weight: 600; }}
 QLabel#rotuloLateral {{ color: {TEXTO_APAGADO}; font-size: 8.5pt; font-weight: 600; letter-spacing: 1px; }}
 
 QPushButton {{ background: {ELEVADO}; border: 1px solid {BORDA}; border-radius: 6px; padding: 7px 14px; }}

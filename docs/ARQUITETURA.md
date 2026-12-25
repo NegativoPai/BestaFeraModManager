@@ -56,6 +56,7 @@ Regra de dependência: `ui → aplicacao → nucleo → infra → dominio`. Nada
 | `ui/vitrine.py` | os mods em grade ou em lista compacta: outro jeito de ver a árvore da aba Mods, que segue guardando marcas e seleção |
 | `ui/previa.py` | diálogo da prévia |
 | `ui/janela.py` | a janela principal: abas, rodapé, arrastar e soltar |
+| `ui/atalhos.py` | a lista de atalhos de teclado, usada para ligar as teclas e para a janela do F1 |
 | `ui/boas_vindas.py` | primeira abertura: idioma, pasta de dados e procura de jogos |
 | `ui/executor.py` | roda as operações demoradas fora da thread da interface, uma por vez |
 | `ui/atualizacao.py` | aviso de versão nova do app, com as novidades e o download conferido |

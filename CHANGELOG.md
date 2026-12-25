@@ -1,5 +1,13 @@
 # Changelog do BestaFera Mod Manager
 
+## 0.1.1
+- **Barra lateral recolhida:** o botão ao lado de JOGOS, ou **Ctrl+B**, deixa só os ícones dos jogos e abre espaço para a lista de mods. O nome do jogo aparece ao parar o mouse no ícone, e o app lembra a escolha.
+- **Atalhos de teclado:** buscar, importar, ver a prévia, trocar de aba e procurar jogos sem o mouse. **F1**, ou **Atalhos** no rodapé, abre a lista completa.
+- **Prévia:** a coluna que diz o que acontece com cada arquivo não corta mais a frase, nas três línguas.
+- **Mods em `.7z` e `.rar`:** o app continua sem abrir esses arquivos, mas agora explica o que fazer: extrair e arrastar a pasta.
+- **Atividade:** abrir a aba com o histórico cheio não congela mais a janela. Antes ela parava por vários segundos a cada visita, e os cliques nas outras abas se acumulavam.
+- **Diagnóstico:** a aba não prende mais o app quando o Windows recusa a gravação na pasta do jogo. Antes a verificação nunca terminava, as outras abas ficavam desligadas e a janela não fechava. Agora ela termina e avisa que a pasta está bloqueada.
+
 ## 0.1.0
 Primeira versão, com os jogos da RE Engine, Cyberpunk 2077, PAYDAY 2 e os primeiros da Unreal Engine.
 

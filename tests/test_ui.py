@@ -159,8 +159,10 @@ def test_previa_mostra_a_frase_inteira_nas_tres_linguas(app, mm, jogo, pasta_jog
         for idioma in ("pt_BR", "en_US", "es_419"):
             definir_idioma(idioma)
             dialogo = DialogoPrevia(mm.prever(jogo, [mm.situacao(jogo)[0].chave], []))
+            dialogo.show()
             arvore = dialogo.findChild(QTreeWidget)
             assert arvore.columnWidth(1) >= arvore.sizeHintForColumn(1)
+            dialogo.close()
             alinhamento = arvore.model().headerData(3, Qt.Orientation.Horizontal, Qt.ItemDataRole.TextAlignmentRole)
             assert Qt.AlignmentFlag(alinhamento) & Qt.AlignmentFlag.AlignVCenter  # na altura dos outros títulos
     finally:
@@ -804,5 +806,157 @@ def test_na_janela_minima_a_lista_de_mods_nao_cobre_os_detalhes(app, mm, idioma)
             assert pagina.arvore.isColumnHidden(_COL_AUTOR) is sem_autor
             assert pagina.capa.height() == min(170, round(pagina.capa.width() * 720 / 1280))
         pagina.close()
+    finally:
+        definir_idioma("pt_BR")
+
+
+@pytest.mark.parametrize("idioma", ["pt_BR", "en_US", "es_419"])
+def test_previa_nao_corta_nenhuma_situacao(app, mm, jogo, tmp_path, idioma):
+    """A frase do arquivo que substitui o de outro mod passava da largura máxima da coluna.
+
+    Sem fonte instalada (o Qt sem janela no Windows), cada letra vira um quadrado largo e a medida em
+    pixels não vale: ali o que segura a coluna é o limite de letras."""
+    import dataclasses
+
+    from conftest import criar_zip
+    from PySide6.QtWidgets import QTreeWidget
+
+    from bestafera_modmanager.nucleo.plano import Situacao
+    from bestafera_modmanager.ui import tema
+    from bestafera_modmanager.ui.previa import DialogoPrevia, _texto_situacao
+
+    mm.importar(jogo, criar_zip(tmp_path / "m.zip", {"natives/STM/a.tex": "MOD"}))
+    plano = mm.prever(jogo, [mm.situacao(jogo)[0].chave], [])
+    item = plano.itens[0]
+    item.arquivos = [dataclasses.replace(item.arquivos[0], situacao=s) for s in Situacao]
+    definir_idioma(idioma)
+    try:
+        assert all(len(_texto_situacao(s)) <= 60 for s in Situacao)
+        metricas = QtGui.QFontMetrics(app.font())
+        if metricas.horizontalAdvance("i") == metricas.horizontalAdvance("M"):
+            return
+        dialogo = DialogoPrevia(plano)
+        dialogo.setStyleSheet(tema.qss())  # a do app: aumenta a fonte e o espaço das linhas
+        dialogo.show()
+        app.processEvents()
+        arvore = dialogo.findChild(QTreeWidget)
+        assert arvore.columnWidth(1) >= arvore.sizeHintForColumn(1)
+        assert arvore.columnWidth(0) >= 200  # o caminho do arquivo continua legível ao lado
+        dialogo.close()
+    finally:
+        definir_idioma("pt_BR")
+
+
+def test_lateral_recolhida_mostra_so_os_icones_e_fica_lembrada(app, mm, jogo):
+    from bestafera_modmanager.dominio.modelos import GrupoDeJogos
+    from bestafera_modmanager.ui.janela import _LARGURA_LATERAL, _LARGURA_RECOLHIDA, JanelaPrincipal
+
+    janela = _janela_com_grupos(mm, [jogo])
+    janela._salvar_grupos((GrupoDeJogos("Para zerar", (jogo.chave,)),))
+    assert janela.barra_lateral.width() == _LARGURA_LATERAL
+    esperar(app, janela.executor)  # a lateral fica desligada durante as tarefas
+    atual, linhas = janela._jogo_atual(), _linhas(janela)
+
+    janela.recolher.click()
+    assert janela.barra_lateral.maximumWidth() == _LARGURA_RECOLHIDA
+    assert all(w.isHidden() for w in janela._so_na_lateral_aberta)
+    assert not janela.recolher.isHidden() and janela.recolher.accessibleName() == "Abrir a barra lateral"
+    assert janela._jogo_atual() == atual and _linhas(janela) == linhas  # nada muda na lista
+    cabecalho, item = janela.lista_jogos.item(0), janela.lista_jogos.item(1)
+    assert "Para zerar" in cabecalho.toolTip()
+    assert jogo.definicao.nome in item.toolTip()  # sem o nome escrito, a dica diz qual é o jogo
+    janela.close()
+
+    outra = JanelaPrincipal(mm)
+    assert outra.barra_lateral.maximumWidth() == _LARGURA_RECOLHIDA
+    outra._alternar_lateral()
+    assert not any(w.isHidden() for w in outra._so_na_lateral_aberta)
+    assert mm.config().lateral_recolhida is False
+    outra.close()
+
+
+def test_lateral_recolhida_mostra_as_iniciais_de_jogo_sem_icone(app, mm, jogo):
+    """Sem ícone e sem nome, a linha do jogo ficaria em branco."""
+    janela = _janela_com_grupos(mm, [jogo])
+    janela._alternar_lateral()
+    for i in range(janela.lista_jogos.count()):
+        janela.lista_jogos.item(i).setIcon(QtGui.QIcon())
+    item = next(
+        janela.lista_jogos.item(i)
+        for i in range(janela.lista_jogos.count())
+        if janela._indice(janela.lista_jogos.item(i)) >= 0
+    )
+    janela.show()
+    janela.lista_jogos.setCurrentItem(None)
+    app.processEvents()
+    imagem = janela.lista_jogos.viewport().grab(janela.lista_jogos.visualItemRect(item)).toImage()
+    cores = {imagem.pixel(x, y) for x in range(imagem.width()) for y in range(imagem.height())}
+    assert len(cores) > 1
+    janela.close()
+
+
+def _apertar(app, janela, teclas):
+    """Dispara o atalho da janela com essas teclas, como o teclado faria."""
+    encontrados = [a for a in janela.findChildren(QtGui.QShortcut) if a.key() == QtGui.QKeySequence(teclas)]
+    assert len(encontrados) == 1, teclas  # nem faltando, nem repetido (o Qt ignora atalho ambíguo)
+    encontrados[0].activated.emit()
+    app.processEvents()
+
+
+def test_atalhos_de_teclado(app, mm, jogo, tmp_path, monkeypatch):
+    from conftest import criar_zip
+
+    from bestafera_modmanager.ui import atalhos
+
+    monkeypatch.setattr(mm, "reframework_downloads", lambda _jogo: [])  # teste nunca usa a internet
+    mm.importar(jogo, criar_zip(tmp_path / "m.zip", {"natives/STM/a.tex": "MOD"}))
+    janela = _janela_com_grupos(mm, [jogo])
+    esperar(app, janela.executor)
+    chamados = []
+    monkeypatch.setattr(janela.mods, "_revisar", lambda: chamados.append("previa"))
+    monkeypatch.setattr(janela.mods, "_importar_zip", lambda: chamados.append("zip"))
+    monkeypatch.setattr(janela, "_carregar_jogos", lambda detectar: chamados.append("procurar"))
+    monkeypatch.setattr(atalhos.DialogoAtalhos, "exec", lambda _self: chamados.append("ajuda"))
+
+    visiveis = [i for i in range(janela.abas.count()) if janela.abas.isTabVisible(i)]
+    assert len(visiveis) < janela.abas.count()  # o RE2 não tem a aba Frameworks: ela não conta
+    for n, i in enumerate(visiveis):
+        _apertar(app, janela, "Ctrl+%d" % (n + 1))
+        esperar(app, janela.executor)  # há aba que carrega ao abrir, e a janela fica ocupada
+        assert janela.abas.currentIndex() == i
+    _apertar(app, janela, "Ctrl+7")  # não há sétima aba: fica onde está
+    assert janela.abas.currentIndex() == visiveis[-1]
+
+    _apertar(app, janela, atalhos.BUSCA)  # vindo de outra aba: o foco espera os mods carregarem
+    esperar(app, janela.executor)
+    assert janela.focusWidget() is janela.mods.busca
+    _apertar(app, janela, "Ctrl+Return")
+    assert chamados == []  # nada pendente: não abre prévia vazia
+    janela.mods._desejado[mm.situacao(jogo)[0].chave] = True
+    for teclas in ("Ctrl+Return", atalhos.PREVIA, atalhos.IMPORTAR, atalhos.PROCURAR, atalhos.AJUDA):
+        _apertar(app, janela, teclas)
+    janela.botao_atalhos.click()  # o mesmo que o F1, para quem não conhece a tecla
+    assert chamados == ["previa", "previa", "zip", "procurar", "ajuda", "ajuda"]
+    assert janela.abas.currentWidget() is janela.mods
+
+    chamados.clear()
+    janela._ocupado(True, "Importando...")
+    for teclas in ("Ctrl+Return", atalhos.IMPORTAR, atalhos.PROCURAR, atalhos.LATERAL, atalhos.AJUDA):
+        _apertar(app, janela, teclas)
+    assert chamados == ["ajuda"] and not mm.config().lateral_recolhida
+    janela._ocupado(False, "")
+    janela.close()
+
+
+@pytest.mark.parametrize("idioma", ["pt_BR", "en_US", "es_419"])
+def test_janela_de_atalhos_lista_todos(app, idioma):
+    from bestafera_modmanager.i18n import t
+    from bestafera_modmanager.ui.atalhos import ATALHOS, DialogoAtalhos
+
+    definir_idioma(idioma)
+    try:
+        dialogo = DialogoAtalhos()
+        textos = {r.text() for r in dialogo.findChildren(QtWidgets.QLabel)}
+        assert {t(a.texto) for a in ATALHOS} <= textos
     finally:
         definir_idioma("pt_BR")

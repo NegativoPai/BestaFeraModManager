@@ -3,6 +3,7 @@ e, durante tarefas longas (importar vários mods, conferir arquivos, baixar), a 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QFileInfo, QModelIndex, QPoint, QRect, QRectF, QSize, Qt, Signal
@@ -14,9 +15,11 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QIcon,
+    QKeySequence,
     QPainter,
     QPen,
     QPixmap,
+    QShortcut,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -45,7 +48,7 @@ from ..dominio.erros import ModManagerErro
 from ..dominio.modelos import GrupoDeJogos, JogoInstalado
 from ..i18n import marcar, t, tn
 from ..nucleo import reframework
-from . import dialogos, tema
+from . import atalhos, dialogos, tema
 from .atualizacao import DialogoAtualizacao
 from .cabecalho import Cabecalho
 from .executor import Executor
@@ -58,6 +61,7 @@ from .paginas.mods import PaginaMods
 from .paginas.perfis import PaginaPerfis
 from .paginas.reframework import PaginaREFramework
 from .recursos import caminho as caminho_recurso
+from .vitrine import iniciais
 from .widgets import Selo, abrir_pasta, botao, dica_segura, icone_colorido, icone_estado, nome_loja, rotulo
 
 # Dados de cada linha da lista de jogos: índice em JanelaPrincipal._jogos (None num cabeçalho de
@@ -83,26 +87,40 @@ _AVISOS_DE_GRUPO = {
     ),
 }
 _ALTURA_CABECALHO, _ALTURA_AVISO, _ALTURA_JOGO = 30, 38, 54
+_ALTURA_DIVISORIA = 14  # o cabeçalho de grupo com a lateral recolhida: só um traço
+_LARGURA_LATERAL, _LARGURA_RECOLHIDA = 260, 72
+_MARGEM_LATERAL, _MARGEM_RECOLHIDA = 14, 5
+_LADO_ICONE = 32
+_ESTILO_RODAPE = "QPushButton#link { color: %s; font-weight: 600; padding: 0 8px; }"
 # A partir de quantos jogos a lista ganha cabeçalhos de série. Com poucos, os cabeçalhos só
 # ocupariam espaço; com muitos, eles ajudam a achar o jogo.
 AGRUPAR_A_PARTIR_DE = 5
 
 
 class _DelegadoJogos(QStyledItemDelegate):
-    """Nome do jogo em cima e a loja embaixo, menor e mais apagada; cabeçalho de série em versalete."""
+    """Nome do jogo em cima e a loja embaixo, menor e mais apagada; cabeçalho de série em versalete.
+    Com a lateral recolhida, só o ícone do jogo, e o cabeçalho vira um traço."""
+
+    recolhida = False
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         if index.data(_PAPEL_AVISO):
             altura = _ALTURA_AVISO
         else:
-            altura = _ALTURA_CABECALHO if index.data(_PAPEL_INDICE) is None else _ALTURA_JOGO
+            cabecalho = _ALTURA_DIVISORIA if self.recolhida else _ALTURA_CABECALHO
+            altura = cabecalho if index.data(_PAPEL_INDICE) is None else _ALTURA_JOGO
         return QSize(0, altura)  # largura 0: a lista nunca ganha barra de rolagem lateral
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
         painter.save()
         r = option.rect
         if index.data(_PAPEL_AVISO):
-            self._pintar_aviso(painter, option, index.data())
+            self._pintar_aviso(painter, option, "" if self.recolhida else index.data())
+            painter.restore()
+            return
+        if index.data(_PAPEL_INDICE) is None and self.recolhida:
+            painter.setPen(QColor(tema.BORDA_FORTE))
+            painter.drawLine(r.left() + 12, r.center().y(), r.right() - 12, r.center().y())
             painter.restore()
             return
         if index.data(_PAPEL_INDICE) is None:  # cabeçalho de série
@@ -124,10 +142,23 @@ class _DelegadoJogos(QStyledItemDelegate):
         estilo = option.widget.style() if option.widget else None
         if estilo:
             estilo.drawControl(QStyle.ControlElement.CE_ItemViewItem, opcao, painter, option.widget)
-        x = r.left() + 10
         icone = index.data(Qt.ItemDataRole.DecorationRole)
+        if self.recolhida:
+            area = QRect(0, 0, _LADO_ICONE, _LADO_ICONE)
+            area.moveCenter(r.center())
+            if icone is not None and not icone.isNull():
+                icone.paint(painter, area)
+            else:  # sem ícone e sem nome, a linha ficaria em branco
+                fonte = QFont(option.font)
+                fonte.setBold(True)
+                painter.setFont(fonte)
+                painter.setPen(QColor(tema.TEXTO))
+                painter.drawText(area, Qt.AlignmentFlag.AlignCenter, iniciais(index.data()))
+            painter.restore()
+            return
+        x = r.left() + 10
         if icone is not None and not icone.isNull():
-            icone.paint(painter, QRect(x, r.top() + (r.height() - 32) // 2, 32, 32))
+            icone.paint(painter, QRect(x, r.top() + (r.height() - _LADO_ICONE) // 2, _LADO_ICONE, _LADO_ICONE))
             x += 42
         largura = r.right() - x - 6
         fonte = QFont(option.font)
@@ -205,6 +236,7 @@ class JanelaPrincipal(QMainWindow):
         self.executor.progresso.connect(self._progredir)
         self.executor.cancelavel.connect(self._mostrar_cancelar)
         self._descricao_ocupado = ""
+        self._ao_liberar: Callable[[], None] | None = None  # atalho que espera a aba Mods carregar
         self._jogos: list[JogoInstalado] = []
         self._nova_versao: NovaVersao | None = None
         self._versao_conferida = False
@@ -213,6 +245,7 @@ class JanelaPrincipal(QMainWindow):
         self.resize(1240, 780)
         self.setAcceptDrops(True)
         self._montar()
+        self._ligar_atalhos()
         self._restaurar_janela()
         self.executor.rodar(
             t("Conferindo instalações interrompidas..."),
@@ -273,8 +306,52 @@ class JanelaPrincipal(QMainWindow):
         self.statusBar().addWidget(self._barra_progresso())  # widget comum: fica à esquerda
         self.versao = botao("v" + __version__, "link")
         self.versao.clicked.connect(self._clicar_versao)
+        self.botao_atalhos = botao(t("Atalhos"), "link", "%s (%s)" % (t("Atalhos de teclado"), atalhos.AJUDA))
+        self.botao_atalhos.setStyleSheet(_ESTILO_RODAPE % tema.TEXTO_APAGADO)
+        self.botao_atalhos.clicked.connect(self._mostrar_atalhos)
+        self.statusBar().addPermanentWidget(self.botao_atalhos)
         self.statusBar().addPermanentWidget(self.versao)
         self._pintar_versao(None)
+
+    def _ligar_atalhos(self) -> None:
+        """As teclas de ui/atalhos.py. Só o F1 vale durante uma tarefa: nessa hora as abas e a
+        lateral ficam desligadas, e o teclado não pode ser um jeito de passar por cima disso."""
+
+        def ligar(teclas: str, acao: Callable[[], None], sempre: bool = False) -> None:
+            def executar() -> None:
+                if sempre or self.abas.isEnabled():
+                    acao()
+
+            QShortcut(QKeySequence(teclas), self, executar)
+
+        ligar(atalhos.AJUDA, self._mostrar_atalhos, sempre=True)
+        ligar(atalhos.LATERAL, self._alternar_lateral)
+        ligar(atalhos.PROCURAR, lambda: self._carregar_jogos(detectar=True))
+        ligar(atalhos.BUSCA, lambda: self._na_aba_mods(self.mods.focar_busca))
+        ligar(atalhos.IMPORTAR, lambda: self._na_aba_mods(self.mods.escolher_zip))
+        # O Enter do teclado numérico é outra tecla para o Qt.
+        for teclas in (atalhos.PREVIA, "Ctrl+Return"):
+            ligar(teclas, lambda: self._na_aba_mods(self.mods.revisar_pendentes))
+        for n in range(atalhos.MAXIMO_DE_ABAS):
+            ligar("Ctrl+%d" % (n + 1), lambda n=n: self._ir_para_aba(n))
+
+    def _mostrar_atalhos(self) -> None:
+        atalhos.DialogoAtalhos(self).exec()
+
+    def _na_aba_mods(self, acao: Callable[[], None]) -> None:
+        if self._jogo_atual() is None:
+            return
+        self.abas.setCurrentWidget(self.mods)
+        if self.abas.isEnabled():
+            acao()
+        else:  # vindo de outra aba, os mods são relidos, e campo desligado não recebe o foco
+            self._ao_liberar = acao
+
+    def _ir_para_aba(self, posicao: int) -> None:
+        """A aba na posição em que a pessoa a vê: as que não valem para o jogo aberto não contam."""
+        visiveis = [i for i in range(self.abas.count()) if self.abas.isTabVisible(i)]
+        if posicao < len(visiveis):
+            self.abas.setCurrentIndex(visiveis[posicao])
 
     def _barra_progresso(self) -> QWidget:
         """Rodapé, à esquerda: nome do item atual + barra, como a cópia de arquivos do Windows.
@@ -338,12 +415,12 @@ class JanelaPrincipal(QMainWindow):
         barra = QFrame()
         self.barra_lateral = barra
         barra.setObjectName("barraLateral")
-        barra.setFixedWidth(260)
         self.lista_jogos = _ListaJogos()
         self.lista_jogos.jogo_solto.connect(self._soltar_no_grupo)
         self.lista_jogos.setObjectName("listaJogos")
-        self.lista_jogos.setIconSize(QSize(32, 32))
-        self.lista_jogos.setItemDelegate(_DelegadoJogos(self.lista_jogos))
+        self.lista_jogos.setIconSize(QSize(_LADO_ICONE, _LADO_ICONE))
+        self._delegado_jogos = _DelegadoJogos(self.lista_jogos)
+        self.lista_jogos.setItemDelegate(self._delegado_jogos)
         self.lista_jogos.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # nome longo: reticências
         self.lista_jogos.currentItemChanged.connect(lambda atual, _anterior: self._selecionar_jogo(self._indice(atual)))
         self.lista_jogos.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -355,11 +432,10 @@ class JanelaPrincipal(QMainWindow):
         adicionar = botao(t("Adicionar pasta..."), dica=t("Para jogos em outra pasta ou de outra loja."))
         adicionar.clicked.connect(self._adicionar_pasta)
         v = QVBoxLayout(barra)
-        v.setContentsMargins(14, 18, 14, 14)
         v.setSpacing(8)
         marca = QHBoxLayout()
-        marca.setSpacing(10)
         icone = rotulo("")
+        icone.setAlignment(Qt.AlignmentFlag.AlignCenter)
         arquivo_icone = caminho_recurso("marca.png")  # só o símbolo: a barra lateral já é escura
         if arquivo_icone.exists():
             icone.setPixmap(
@@ -369,15 +445,19 @@ class JanelaPrincipal(QMainWindow):
             )
         nomes = QVBoxLayout()
         nomes.setSpacing(0)
-        nomes.addWidget(rotulo("BESTA FERA", "marca"))
-        nomes.addWidget(rotulo("MOD MANAGER", "marcaSub"))
+        nome_app, sub_app = rotulo("BESTA FERA", "marca"), rotulo("MOD MANAGER", "marcaSub")
+        nomes.addWidget(nome_app)
+        nomes.addWidget(sub_app)
         marca.addWidget(icone)
         marca.addLayout(nomes, 1)
         v.addLayout(marca)
+        self._linha_da_marca = marca
         v.addSpacing(14)
         titulo_lista = QHBoxLayout()
         titulo_lista.setContentsMargins(0, 0, 0, 0)
-        titulo_lista.addWidget(rotulo(t("JOGOS"), "rotuloLateral"), 1)
+        titulo_lista.setSpacing(6)
+        titulo_jogos = rotulo(t("JOGOS"), "rotuloLateral")
+        titulo_lista.addWidget(titulo_jogos, 1)
         # Sem este botão, criar grupo só existiria no menu da direita, e ninguém adivinha isso.
         self.novo_grupo = botao("", "novoGrupo", t("Criar um grupo de jogos"))
         # O "+" é desenho, e não a letra: o glifo da fonte do sistema não fica no centro do botão.
@@ -387,11 +467,45 @@ class JanelaPrincipal(QMainWindow):
         self.novo_grupo.setFixedSize(24, 22)
         self.novo_grupo.clicked.connect(lambda: self._novo_grupo(None))
         titulo_lista.addWidget(self.novo_grupo)
+        self.recolher = botao("", "novoGrupo")
+        self.recolher.setIconSize(QSize(11, 11))
+        self.recolher.setFixedSize(24, 22)
+        self.recolher.clicked.connect(lambda: self._alternar_lateral())
+        titulo_lista.addWidget(self.recolher)
         v.addLayout(titulo_lista)
         v.addWidget(self.lista_jogos, 1)
         v.addWidget(detectar)
         v.addWidget(adicionar)
+        self._so_na_lateral_aberta = (nome_app, sub_app, titulo_jogos, self.novo_grupo, detectar, adicionar)
+        self._desenhar_lateral(self.mm.config().lateral_recolhida)
         return barra
+
+    def _alternar_lateral(self) -> None:
+        config = self.mm.config()
+        config.lateral_recolhida = not config.lateral_recolhida
+        self.mm.salvar_config(config)
+        self._desenhar_lateral(config.lateral_recolhida)
+
+    def _desenhar_lateral(self, recolhida: bool) -> None:
+        """Aberta, ou recolhida só com os ícones. A lista é a mesma: seleção, grupos, arrastar e o
+        menu da direita valem nas duas formas."""
+        for w in self._so_na_lateral_aberta:
+            w.setVisible(not recolhida)
+        self._linha_da_marca.setSpacing(0 if recolhida else 10)  # sem o nome, o símbolo fica no meio
+        self._linha_da_marca.setStretch(0, int(recolhida))
+        self._linha_da_marca.setStretch(1, int(not recolhida))
+        margem = _MARGEM_RECOLHIDA if recolhida else _MARGEM_LATERAL
+        self.barra_lateral.layout().setContentsMargins(margem, 18, margem, 14)
+        self.barra_lateral.setFixedWidth(_LARGURA_RECOLHIDA if recolhida else _LARGURA_LATERAL)
+        texto = t("Abrir a barra lateral") if recolhida else t("Recolher a barra lateral")
+        self.recolher.setIcon(icone_colorido("abrir_lateral.svg" if recolhida else "recolher.svg", tema.TEXTO, 11))
+        self.recolher.setToolTip(dica_segura("%s (%s)" % (texto, atalhos.LATERAL)))
+        self.recolher.setAccessibleName(texto)
+        self._delegado_jogos.recolhida = recolhida
+        self.lista_jogos.scheduleDelayedItemsLayout()  # as alturas das linhas mudaram
+        atual = self.lista_jogos.currentItem()
+        if atual is not None:
+            self.lista_jogos.scrollToItem(atual)
 
     def _cabecalho(self) -> QFrame:
         cab = self.cabecalho = Cabecalho()
@@ -456,6 +570,7 @@ class JanelaPrincipal(QMainWindow):
                 cabecalho.setData(_PAPEL_INDICE, None)
                 cabecalho.setData(_PAPEL_GRUPO, linha.grupo)
                 cabecalho.setData(_PAPEL_SERIE, linha.serie)
+                cabecalho.setToolTip(dica_segura(cabecalho.text()))  # recolhida, é onde o nome aparece
                 self.lista_jogos.addItem(cabecalho)
                 continue
             j = linha.jogo
@@ -464,11 +579,12 @@ class JanelaPrincipal(QMainWindow):
             item.setData(_PAPEL_INDICE, i)
             item.setData(_PAPEL_GRUPO, linha.grupo)
             item.setData(_PAPEL_LOJA, nome_loja(j.loja))
-            item.setData(Qt.ItemDataRole.AccessibleTextRole, "%s, %s" % (j.definicao.nome, nome_loja(j.loja)))
+            nome_e_loja = "%s, %s" % (j.definicao.nome, nome_loja(j.loja))
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, nome_e_loja)
             exe = j.executavel
             if exe.exists():
                 item.setIcon(icones.icon(QFileInfo(str(exe))))
-            item.setToolTip(dica_segura(str(j.pasta)))
+            item.setToolTip(dica_segura("%s\n%s" % (nome_e_loja, j.pasta)))
             self.lista_jogos.addItem(item)
             if item_alvo is None or j.chave == alvo:  # o jogo de antes, ou o primeiro da lista
                 item_alvo = item
@@ -760,7 +876,7 @@ class JanelaPrincipal(QMainWindow):
             cor, dica = tema.OK, t("Você está na versão mais recente.")
         else:
             cor, dica = tema.TEXTO_APAGADO, t("Versão instalada. Clique para verificar se há uma nova.")
-        self.versao.setStyleSheet("QPushButton#link { color: %s; font-weight: 600; padding: 0 8px; }" % cor)
+        self.versao.setStyleSheet(_ESTILO_RODAPE % cor)
         self.versao.setToolTip(dica_segura(dica))
 
     def _clicar_versao(self) -> None:
@@ -821,6 +937,9 @@ class JanelaPrincipal(QMainWindow):
             self.cancelar.hide()
             self.progresso_barra.reset()
             self.statusBar().clearMessage()
+            acao, self._ao_liberar = self._ao_liberar, None
+            if acao:
+                acao()
 
     def _restaurar_janela(self) -> None:
         geometria = self.mm.config().geometria

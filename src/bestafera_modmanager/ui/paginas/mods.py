@@ -931,6 +931,18 @@ class PaginaMods(Pagina):
         self._atualizar_chaves.add(chave)
         self._preencher(list(self._situacoes.values()))
 
+    # ---- atalhos de teclado (ui/atalhos.py) ----------------------------------------------
+    def focar_busca(self) -> None:
+        self.busca.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.busca.selectAll()
+
+    def escolher_zip(self) -> None:
+        self._importar_zip()
+
+    def revisar_pendentes(self) -> None:
+        if any(self._listas_pendentes()):
+            self._revisar()
+
     def _importar_zip(self) -> None:
         caminhos, _ = QFileDialog.getOpenFileNames(self, t("Escolha os mods"), "", t("Pacotes de mod (*.zip)"))
         if caminhos:

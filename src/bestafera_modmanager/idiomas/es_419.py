@@ -452,6 +452,8 @@ TEXTOS: dict[str, str] = {
         "Quedó un hueco en la numeración de los .pak antes de {arquivo}, que no es del Mod Manager. El juego puede ignorar los .pak después del hueco. Usa 'Verificar archivos' de la tienda del juego y reinstala los mods en .pak.",
     'Foram trocados por fora (atualização do jogo ou outro programa)':
         'Reemplazados desde fuera (actualización del juego u otro programa)',
+    'O app não abre .7z nem .rar. Extraia o arquivo e arraste a pasta que sair dele para cá ({nome}).':
+        'La app no abre .7z ni .rar. Extrae el archivo y arrastra hasta aquí la carpeta que salga ({nome}).',
     'Formato não suportado: use .zip ou uma pasta ({nome}).':
         'Formato no compatible: usa un .zip o una carpeta ({nome}).',
     'Frameworks':
@@ -539,7 +541,7 @@ TEXTOS: dict[str, str] = {
     'Jogo':
         'Juego',
     'já está no jogo, igual (sai ao desinstalar daqui)':
-        "ya está en el juego, idéntico (sale al desinstalar desde aquí)",
+        "ya está en el juego, idéntico (sale al desinstalar)",
     'Já está no jogo: {lista}':
         "Ya está en el juego: {lista}",
     'Já existe um backup antigo de {arquivo} em {pasta}. Ele não será sobrescrito; confira essa pasta antes de instalar.':
@@ -816,6 +818,32 @@ TEXTOS: dict[str, str] = {
         'Color del tema',
     'Acompanhar o jogo usa a cor da capa do jogo que estiver aberto.':
         'Seguir el juego usa el color de la portada del juego que esté abierto.',
+    'Abrir a barra lateral':
+        'Expandir la barra lateral',
+    'Recolher a barra lateral':
+        'Contraer la barra lateral',
+    'Abrir esta lista':
+        'Abrir esta lista',
+    'Atalhos':
+        'Atajos',
+    'Fechar':
+        'Cerrar',
+    'Atalhos de teclado':
+        'Atajos de teclado',
+    'Buscar um mod':
+        'Buscar un mod',
+    'Espaço':
+        'Espacio',
+    'Importar mods em .zip':
+        'Importar mods en .zip',
+    'Ir para uma aba, na ordem em que aparecem':
+        'Ir a una pestaña, en el orden en que aparecen',
+    'Marcar ou desmarcar o mod selecionado':
+        'Marcar o desmarcar el mod seleccionado',
+    'Recolher ou abrir a barra lateral':
+        'Contraer o expandir la barra lateral',
+    'Ver a prévia das mudanças pendentes':
+        'Ver la vista previa de los cambios pendientes',
     'Criar um grupo de jogos':
         'Crear un grupo de juegos',
     'Pôr no grupo':
@@ -1148,8 +1176,8 @@ TEXTOS: dict[str, str] = {
         'se quitará',
     'substitui o original (vai para o backup)':
         'reemplaza el original (va al respaldo)',
-    'substitui um arquivo de outro mod (vai para o backup e volta ao desinstalar)':
-        'reemplaza un archivo de otro mod (va al respaldo y vuelve al desinstalar)',
+    'substitui um arquivo de outro mod (vai para o backup)':
+        'reemplaza un archivo de otro mod (va al respaldo)',
     'tem código escondido (ofuscado)':
         'tiene código oculto (ofuscado)',
     'um jogo da RE Engine (Resident Evil, Monster Hunter...)':
