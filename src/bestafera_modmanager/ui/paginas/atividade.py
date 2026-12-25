@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...aplicacao import ModManager
+from ...aplicacao import EventoAtividade, ModManager
 from ...dominio.modelos import JogoInstalado
 from ...i18n import marcar, t
 from ..executor import Executor
@@ -25,6 +25,7 @@ class PaginaAtividade(Pagina):
 
     def __init__(self, mm: ModManager, executor: Executor, parent: QWidget | None = None):
         super().__init__(mm, executor, parent)
+        self._mostrados: list[EventoAtividade] = []  # o que já está na tabela
         self.tabela = QTableWidget(0, 3)
         self.tabela.setHorizontalHeaderLabels([t("Quando"), t("Jogo"), t("O que o Mod Manager fez")])
         self.tabela.verticalHeader().hide()
@@ -32,10 +33,8 @@ class PaginaAtividade(Pagina):
         self.tabela.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabela.setAlternatingRowColors(True)
         self.tabela.setWordWrap(True)
-        cab = self.tabela.horizontalHeader()
-        cab.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        cab.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        cab.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.tabela.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self._ajustar_colunas(QHeaderView.ResizeMode.ResizeToContents)
         pasta = botao(t("Abrir pasta de dados"))
         pasta.clicked.connect(lambda: abrir_pasta(self.mm.pasta_dados))
         layout = QVBoxLayout(self)
@@ -68,6 +67,19 @@ class PaginaAtividade(Pagina):
     def atualizar(self) -> None:
         eventos = self.mm.atividade()
         self.pilha.setCurrentWidget(self.tabela if eventos else self.vazio)
+        if eventos != self._mostrados:  # nada novo desde a última visita: a tabela já está certa
+            self._preencher(eventos)
+            self._mostrados = eventos
+        self.tabela.resizeRowsToContents()  # a janela pode ter mudado de largura desde a última visita
+
+    def _ajustar_colunas(self, modo: QHeaderView.ResizeMode) -> None:
+        for coluna in (0, 1):
+            self.tabela.horizontalHeader().setSectionResizeMode(coluna, modo)
+
+    def _preencher(self, eventos: list[EventoAtividade]) -> None:
+        # Com a largura automática ligada, o Qt mede a tabela de novo a cada célula posta, e a janela
+        # fica parada por vários segundos com o histórico cheio. Aqui ele mede uma vez só, no fim.
+        self._ajustar_colunas(QHeaderView.ResizeMode.Fixed)
         self.tabela.setRowCount(len(eventos))
         for linha_n, e in enumerate(eventos):
             texto = t(e.texto, **e.valores) if e.valores else t(e.texto)
@@ -75,4 +87,4 @@ class PaginaAtividade(Pagina):
                 celula = QTableWidgetItem(valor)
                 celula.setToolTip(dica_segura(valor))
                 self.tabela.setItem(linha_n, col, celula)
-        self.tabela.resizeRowsToContents()
+        self._ajustar_colunas(QHeaderView.ResizeMode.ResizeToContents)
