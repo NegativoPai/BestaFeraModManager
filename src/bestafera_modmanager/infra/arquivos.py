@@ -6,8 +6,8 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import stat
-import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -78,10 +78,40 @@ def juntar_seguro(base: Path, rel: str) -> Path:
     return destino
 
 
+# O tempfile do Python não serve aqui: no Windows, quando a pasta recusa a gravação, ele entende que
+# o nome já existe e tenta outro, até 2 bilhões de vezes. A operação nunca termina e o app fica preso
+# nela. Estas duas desistem na primeira recusa; só nome repetido (raríssimo) ganha outra tentativa.
+_TENTATIVAS_DE_NOME = 10
+
+
+def _criar_temporario(pasta: Path, prefixo: str, sufixo: str = "") -> tuple[int, str]:
+    """Cria um arquivo novo e vazio em `pasta`; devolve o descritor aberto e o caminho."""
+    modo = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
+    for _ in range(_TENTATIVAS_DE_NOME):
+        caminho = str(pasta / (prefixo + secrets.token_hex(8) + sufixo))
+        try:
+            return os.open(caminho, modo, 0o600), caminho
+        except FileExistsError:
+            continue
+    raise FileExistsError(pasta)
+
+
+def criar_pasta_temporaria(pasta: Path, prefixo: str) -> Path:
+    """Cria uma pasta nova e vazia dentro de `pasta`. Quem chama apaga."""
+    for _ in range(_TENTATIVAS_DE_NOME):
+        nova = pasta / (prefixo + secrets.token_hex(8))
+        try:
+            nova.mkdir()
+            return nova
+        except FileExistsError:
+            continue
+    raise FileExistsError(pasta)
+
+
 def gravar_json_atomico(caminho: Path, dados: Any) -> None:
     """Grava em arquivo temporário e troca de uma vez: nunca deixa JSON pela metade."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=".tmp_", suffix=".json")
+    fd, tmp = _criar_temporario(caminho.parent, ".tmp_", ".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(dados, f, ensure_ascii=False, indent=2)
@@ -99,7 +129,7 @@ def gravar_texto_atomico(caminho: Path, texto: str) -> None:
     configuração de terceiro (a lista de mods do UE4SS): uma queda de energia no meio não pode
     deixar o arquivo da pessoa pela metade."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=".tmp_", suffix=".txt")
+    fd, tmp = _criar_temporario(caminho.parent, ".tmp_", ".txt")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(texto)
@@ -120,7 +150,7 @@ def ler_json(caminho: Path, padrao: Any) -> Any:
 
 
 def gravar_bytes_atomico(caminho: Path, dados: bytes) -> None:
-    fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=".tmp_")
+    fd, tmp = _criar_temporario(caminho.parent, ".tmp_")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(dados)
@@ -202,7 +232,7 @@ def e_link(caminho: Path) -> bool:
 
 def pode_escrever(pasta: Path) -> bool:
     try:
-        fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".bf_teste_")
+        fd, tmp = _criar_temporario(pasta, ".bf_teste_")
         os.close(fd)
         os.remove(tmp)
         return True

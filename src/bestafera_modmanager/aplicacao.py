@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import shutil
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -550,7 +549,7 @@ class ModManager:
                             filhos = {rel: origem / rel for rel in de_dentro}
                         else:
                             biblioteca.mkdir(parents=True, exist_ok=True)
-                            pasta = Path(tempfile.mkdtemp(prefix=".lote_", dir=biblioteca))
+                            pasta = fs.criar_pasta_temporaria(biblioteca, ".lote_")
                             temporarias.append(pasta)
                             extraidos = leitor_pacote.extrair_zips(origem, pasta, Andamento(cancelar, avisar))
                             filhos = {f.relative_to(pasta.resolve()).as_posix(): f for f in extraidos}

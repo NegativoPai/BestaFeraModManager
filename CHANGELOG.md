@@ -5,6 +5,7 @@
 - **Atalhos de teclado:** buscar, importar, ver a prévia, trocar de aba e procurar jogos sem o mouse. **F1**, ou **Atalhos** no rodapé, abre a lista completa.
 - **Prévia:** a coluna que diz o que acontece com cada arquivo não corta mais a frase, nas três línguas.
 - **Mods em `.7z` e `.rar`:** o app continua sem abrir esses arquivos, mas agora explica o que fazer: extrair e arrastar a pasta.
+- **Diagnóstico:** a aba não prende mais o app quando o Windows recusa a gravação na pasta do jogo. Antes a verificação nunca terminava, as outras abas ficavam desligadas e a janela não fechava. Agora ela termina e avisa que a pasta está bloqueada.
 
 ## 0.1.0
 Primeira versão, com os jogos da RE Engine, Cyberpunk 2077, PAYDAY 2 e os primeiros da Unreal Engine.
